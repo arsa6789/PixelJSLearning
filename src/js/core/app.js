@@ -21,6 +21,7 @@ import {
   toast,
 } from './ui.js';
 import { ACHIEVEMENT_MAP, checkAchievements } from './achievements.js';
+import { initAnalytics } from './analytics.js';
 
 const NAV = [
   { page: 'index', href: '/', label: 'Home', icon: 'home' },
@@ -328,6 +329,7 @@ export function initApp({ page = 'index', onboarding = true } = {}) {
   initialized = true;
 
   initState();
+  initAnalytics();
   const state = getState();
   applySettings(state.settings);
 

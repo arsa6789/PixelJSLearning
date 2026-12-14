@@ -16,5 +16,8 @@
     "puppeteer-core": "^24.43.1",
     "tailwindcss": "^4.1.14",
     "vite": "^6.3.6"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
   }
 }
