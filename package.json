@@ -1,0 +1,20 @@
+{
+  "name": "javascript-adventure",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An interactive 2D RPG adventure that teaches JavaScript to complete beginners.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "assets": "python3 scripts/generate_art.py"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.14",
+    "axe-core": "^4.14.1",
+    "puppeteer-core": "^24.43.1",
+    "tailwindcss": "^4.1.14",
+    "vite": "^6.3.6"
+  }
+}

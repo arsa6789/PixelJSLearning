@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="JavaScript Adventure is a cosy, story-driven course that teaches complete beginners real JavaScript through a 2D pixel RPG.">
+  <title>JavaScript Adventure — Learn JavaScript by playing</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/backgrounds/hero-sky.png" as="image">
+  <link rel="preload" href="/assets/fonts/PixelifySans-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" src="/src/js/pages/index.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <!-- ============================================================ hero -->
+    <section class="hero-game" aria-labelledby="hero-title">
+      <div class="hero-game__layers" aria-hidden="true">
+        <img class="hero-layer hero-layer--sky" src="/assets/backgrounds/hero-sky.png" alt="" width="1280" height="720" fetchpriority="high">
+        <img class="hero-layer hero-layer--mid" src="/assets/backgrounds/hero-mid.png" alt="" width="1280" height="720">
+        <img class="hero-layer hero-layer--fore" src="/assets/backgrounds/hero-fore.png" alt="" width="1280" height="720">
+      </div>
+      <div class="hero-game__wash" aria-hidden="true"></div>
+      <span class="firefly" style="left:18%;top:32%;--dur:4.5s" aria-hidden="true"></span>
+      <span class="firefly" style="left:31%;top:58%;--dur:5.2s;--delay:.8s" aria-hidden="true"></span>
+      <span class="firefly" style="left:52%;top:26%;--dur:3.8s;--delay:1.4s" aria-hidden="true"></span>
+      <span class="firefly" style="left:74%;top:44%;--dur:6s;--delay:.4s" aria-hidden="true"></span>
+      <span class="firefly" style="left:83%;top:70%;--dur:4.2s;--delay:1.8s" aria-hidden="true"></span>
+
+      <div class="wrap-wide hero-game__content">
+        <span class="brand-eyebrow">A 2D pixel RPG for absolute beginners</span>
+        <h1 id="hero-title">Learn JavaScript<br>by <em>living</em> the story.</h1>
+        <p class="hero-game__tagline">Ten hand-drawn worlds. Roaming monsters, hidden dungeons, real code you can run — and a friendly cast of villagers, wizards and one very grumpy bug.</p>
+        <div class="hero-game__actions">
+          <a class="btn btn--gold btn--lg" href="/lesson.html?lesson=w1-hello" data-continue>
+            <span data-continue-label>Begin your first lesson</span>
+          </a>
+          <a class="btn btn--paper btn--lg" href="/worlds.html">
+            Explore the world map
+          </a>
+        </div>
+        <div class="hero-game__meta">
+          <span data-meta="lessons">23 lessons</span>
+          <span data-meta="challenges">35 challenges</span>
+          <span>Monsters &amp; dungeons</span>
+          <span>No account needed</span>
+        </div>
+      </div>
+
+      <div class="hero-char" aria-hidden="true">
+        <div class="hero-char__bubble" id="hero-bubble">Psst — press <strong>E</strong> to talk to villagers.</div>
+        <span class="sprite sprite-hero sprite-hero--idle" data-hero-sprite></span>
+      </div>
+      <a class="scroll-hint" href="#worlds-strip">
+        Scroll to explore
+        <span class="sprite" aria-hidden="true" style="position:relative;top:-2px"></span>
+      </a>
+    </section>
+
+    <!-- ============================================================ world strip -->
+    <section class="section section--tinted" id="worlds-strip" aria-labelledby="strip-title">
+      <div class="wrap-wide">
+        <div class="panel__head" style="align-items:flex-end;margin-bottom:1.4rem">
+          <div>
+            <span class="eyebrow">Ten worlds, one language</span>
+            <h2 id="strip-title" style="margin-top:.6rem">The road from Starter Village to the Final Realm</h2>
+          </div>
+          <a class="btn btn--outline btn--sm" href="/worlds.html">Full map</a>
+        </div>
+        <div class="world-strip" data-world-strip aria-label="Worlds in the adventure">
+          <p class="muted">Loading the map…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ how it works -->
+    <section class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-intro" style="max-width:44rem;margin-bottom:2.4rem">
+          <span class="eyebrow">A gentle learning loop</span>
+          <h2 id="how-title" style="margin-top:.7rem">Story first. Code second. Confidence for good.</h2>
+          <p class="lede" style="margin-top:.8rem">Every lesson follows the same rhythm, so you always know what comes next — and every idea is practised in a real editor, not a quiz alone.</p>
+        </div>
+        <div class="how-grid">
+          <article class="card how-card">
+            <span class="how-card__num">1</span>
+            <h3>Meet the idea</h3>
+            <p class="card__text">A village problem, a friendly analogy and one small JavaScript concept. No jargon avalanches.</p>
+          </article>
+          <article class="card how-card">
+            <span class="how-card__num">2</span>
+            <h3>Run real code</h3>
+            <p class="card__text">Change the example, press Run, and watch the browser respond. Everything runs safely in a sandbox.</p>
+          </article>
+          <article class="card how-card">
+            <span class="how-card__num">3</span>
+            <h3>Use it in the world</h3>
+            <p class="card__text">Finish a mission, calm a boss and collect code shards. Progress unlocks the next path automatically.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ features -->
+    <section class="section section--tinted" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-intro" style="max-width:44rem;margin-bottom:2.4rem">
+          <span class="eyebrow">Built for beginners</span>
+          <h2 id="features-title" style="margin-top:.7rem">Everything a first programmer needs, and nothing they don't</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--green" data-icon-slot="book"></span>
+            <h3>Lesson by lesson</h3>
+            <p>Analogies, diagrams, line-by-line explanations and a knowledge check — not just a wall of code.</p>
+          </article>
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--gold" data-icon-slot="terminal"></span>
+            <h3>A real code editor</h3>
+            <p>Write, reset and run JavaScript with a console, preview and automatic checks. Keyboard shortcuts included.</p>
+          </article>
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--teal" data-icon-slot="gamepad"></span>
+            <h3>Adventure mode</h3>
+            <p>Walk the village, talk to NPCs and find shards in a canvas world that saves your position.</p>
+          </article>
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--violet" data-icon-slot="trophy"></span>
+            <h3>XP, levels &amp; streaks</h3>
+            <p>Earn experience for every step, keep a daily streak and unlock sixteen hand-made achievements.</p>
+          </article>
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--coral" data-icon-slot="target"></span>
+            <h3>Challenges with hints</h3>
+            <p>Mission briefs, boss battles and practice sets. Three-level hints help without giving the answer away.</p>
+          </article>
+          <article class="card feature-card">
+            <span class="icon-tile icon-tile--green" data-icon-slot="shield"></span>
+            <h3>Safe &amp; accessible</h3>
+            <p>Sandboxed code, keyboard navigation, reduced-motion support and night mode. Your data never leaves the browser.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ characters -->
+    <section class="section" aria-labelledby="cast-title">
+      <div class="wrap">
+        <div class="section-intro" style="max-width:44rem;margin-bottom:2.4rem">
+          <span class="eyebrow">The people you'll meet</span>
+          <h2 id="cast-title" style="margin-top:.7rem">A realm full of teachers, trouble and tea</h2>
+        </div>
+        <div class="character-grid">
+          <article class="character-card character-card--professor">
+            <div class="portrait-frame"><span class="sprite sprite-portrait" data-npc="professor"></span></div>
+            <span class="character-card__role">Mentor · Starter Village</span>
+            <h3>Professor Byte</h3>
+            <p>Keeper of first lines. Believes every error message is a letter from a friend.</p>
+          </article>
+          <article class="character-card character-card--guide">
+            <div class="portrait-frame"><span class="sprite sprite-portrait" data-npc="guide"></span></div>
+            <span class="character-card__role">Guide · Number Mountains</span>
+            <h3>Rowan</h3>
+            <p>Knows every switchback and every bracket. Will not let you skip the order of operations.</p>
+          </article>
+          <article class="character-card character-card--merchant">
+            <div class="portrait-frame"><span class="sprite sprite-portrait" data-npc="merchant"></span></div>
+            <span class="character-card__role">Merchant · Array Ocean</span>
+            <h3>Mira</h3>
+            <p>Counts cargo by index, never by guess. Her hold is tidy; her prices are negotiable.</p>
+          </article>
+          <article class="character-card character-card--boss">
+            <div class="portrait-frame"><span class="sprite sprite-portrait" data-npc="boss"></span></div>
+            <span class="character-card__role">Boss · The Broken Messenger</span>
+            <h3>Rattle</h3>
+            <p>A mail-bot scrambled by bad strings. Fix its message and it may deliver your letters too.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ progression -->
+    <section class="section section--tinted" aria-labelledby="path-title">
+      <div class="wrap">
+        <div class="two-col">
+          <div>
+            <div class="section-intro" style="margin-bottom:1.6rem">
+              <span class="eyebrow">Your learning path</span>
+              <h2 id="path-title" style="margin-top:.7rem">From “Hello, world” to a realm you build</h2>
+              <p class="lede" style="margin-top:.8rem">Each world adds one layer of JavaScript. Finish its lessons, help its villagers and calm its boss to open the next path.</p>
+            </div>
+            <div class="progression-path" data-progression></div>
+          </div>
+          <aside class="panel panel--parchment" aria-labelledby="journey-title">
+            <div class="panel__head">
+              <div>
+                <h2 class="panel__title" id="journey-title"><span data-icon-slot="compass"></span> Your journey</h2>
+                <p class="panel__hint">Saved locally — no sign-up.</p>
+              </div>
+            </div>
+            <div class="stat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem" data-journey-stats>
+              <div class="stat-card"><div><div class="stat-card__value" data-stat="level">1</div><div class="stat-card__label">Level</div></div></div>
+              <div class="stat-card"><div><div class="stat-card__value" data-stat="xp">0</div><div class="stat-card__label">XP earned</div></div></div>
+              <div class="stat-card"><div><div class="stat-card__value" data-stat="lessons">0</div><div class="stat-card__label">Lessons done</div></div></div>
+              <div class="stat-card"><div><div class="stat-card__value" data-stat="streak">1</div><div class="stat-card__label">Day streak</div></div></div>
+            </div>
+            <div style="margin-top:1.1rem">
+              <div class="progress-label"><span>Overall progress</span><span data-overall-label>0%</span></div>
+              <div class="progress progress--lg" data-overall-bar><i class="progress__fill" style="width:0%"></i></div>
+            </div>
+            <p class="muted" style="font-size:.8rem;margin-top:1rem" data-continue-note>Your next stop: Starter Village.</p>
+            <a class="btn btn--primary btn--block" style="margin-top:.8rem" href="/lesson.html?lesson=w1-hello" data-continue>
+              <span data-continue-label>Start lesson one</span>
+            </a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ stats band -->
+    <section class="section" aria-label="Adventure at a glance">
+      <div class="wrap">
+        <div class="landing-stats">
+          <div class="landing-stat"><strong>10</strong><span>Pixel worlds</span></div>
+          <div class="landing-stat"><strong>23</strong><span>Guided lessons</span></div>
+          <div class="landing-stat"><strong>35</strong><span>Code challenges</span></div>
+          <div class="landing-stat"><strong>10</strong><span>Hidden dungeons</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ cta -->
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="cta-banner">
+          <div class="cta-banner__spark" aria-hidden="true">✦</div>
+          <span class="eyebrow" style="color:#ffe0a0">The gate is open</span>
+          <h2 style="margin-top:.7rem">Your first line of code is one click away.</h2>
+          <p>No installs. No account. Just a village, a friendly professor and a browser that is waiting to hear from you.</p>
+          <div class="actions">
+            <a class="btn btn--gold btn--lg" href="/lesson.html?lesson=w1-hello" data-continue>
+              <span data-continue-label>Start the adventure</span>
+            </a>
+            <a class="btn btn--outline btn--lg" style="--btn-bg:transparent;--btn-ink:#fff6e0;--btn-edge:#6f6280" href="/playground.html">Open the playground</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

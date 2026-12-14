@@ -1,0 +1,350 @@
+{
+  "worlds": [
+    {
+      "number": 1,
+      "id": "starter-village",
+      "name": "Starter Village",
+      "subtitle": "Where every hero types their first line",
+      "description": "A cosy village full of friendly faces, wooden signs and one very worried professor. Learn to store words and numbers in variables, then send your first message into the world.",
+      "topics": ["Alerts", "Strings", "Number variables", "Naming rules", "Assignment", "Basic syntax"],
+      "topicIds": ["alerts", "strings", "numbers", "variables", "syntax"],
+      "art": "/assets/environments/world-1-starter-village.png",
+      "accent": "#4f9e58",
+      "accent2": "#ffc857",
+      "biome": "village",
+      "map": { "x": 15.6, "y": 82 },
+      "npc": { "id": "professor", "name": "Professor Byte", "role": "Keeper of first lines", "x": 620, "y": 430 },
+      "mentor": "professor",
+      "lessons": ["w1-hello", "w1-strings", "w1-numbers", "w1-naming", "w1-syntax"],
+      "missions": [
+        {
+          "id": "w1-message",
+          "title": "A Message in the Air",
+          "giver": "professor",
+          "brief": "The village bell is silent. Help Professor Byte write the announcement with an alert.",
+          "challenge": "w1-alert",
+          "xp": 50
+        },
+        {
+          "id": "w1-inventory",
+          "title": "The Lost Inventory",
+          "giver": "merchant",
+          "brief": "Mira's labels blew away. Store her wares in clearly named variables.",
+          "challenge": "w1-inventory",
+          "xp": 50
+        },
+        {
+          "id": "w1-numbers",
+          "title": "Chest Count",
+          "giver": "guide",
+          "brief": "Rowan needs a reliable count of the village supply chests — stored as a real number.",
+          "challenge": "w1-chest-count",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Broken Messenger",
+        "challenge": "boss-w1",
+        "intro": "A rattling mail-bot has scrambled every greeting in the village. Only a correctly built message can calm it.",
+        "outro": "The messenger whirs happily and delivers a letter to every door. Starter Village is connected again!"
+      }
+    },
+    {
+      "number": 2,
+      "id": "number-mountains",
+      "name": "Number Mountains",
+      "subtitle": "Math puzzles carved into ancient stone",
+      "description": "Climb icy paths where every door is a number puzzle. Use arithmetic, brackets and rounding to cross the gorge and wake the old counting gate.",
+      "topics": ["Addition", "Subtraction", "Multiplication", "Division", "Modulus", "Precedence", "Prompts", "Conversions", "Rounding", "Random numbers"],
+      "topicIds": ["numbers", "syntax"],
+      "art": "/assets/environments/world-2-number-mountains.png",
+      "accent": "#4f7fa8",
+      "accent2": "#9cf0e2",
+      "biome": "mountain",
+      "map": { "x": 24.4, "y": 70 },
+      "npc": { "id": "guide", "name": "Rowan the Pathfinder", "role": "Mountain guide", "x": 700, "y": 480 },
+      "mentor": "guide",
+      "lessons": ["w2-arithmetic", "w2-clever-numbers"],
+      "missions": [
+        {
+          "id": "w2-toll",
+          "title": "The Toll Bridge",
+          "giver": "guide",
+          "brief": "The bridge keeper will only lower the gate for the correct total of supplies.",
+          "challenge": "w2-toll",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Gate of Remainders",
+        "challenge": "boss-w2",
+        "intro": "The stone gate measures everything in remainders. Prove you understand math operations to pass.",
+        "outro": "The gate grinds open, revealing a path of glowing numbers beyond."
+      }
+    },
+    {
+      "number": 3,
+      "id": "logic-forest",
+      "name": "Logic Forest",
+      "subtitle": "Every fork is a question",
+      "description": "Whispering trees split into paths that only open for true conditions. Learn comparisons, if/else and logical operators to find the way through the mist.",
+      "topics": ["if / else", "else if", "Comparisons", "Strict equality", "Booleans", "Logical operators", "Nested conditions", "switch"],
+      "topicIds": ["conditions", "syntax"],
+      "art": "/assets/environments/world-3-logic-forest.png",
+      "accent": "#2f7f6f",
+      "accent2": "#b8f0a0",
+      "biome": "forest",
+      "map": { "x": 35, "y": 81 },
+      "npc": { "id": "guardian", "name": "The Loop Guardian", "role": "Keeper of the way", "x": 660, "y": 420 },
+      "mentor": "guardian",
+      "lessons": ["w3-conditions", "w3-logic"],
+      "missions": [
+        {
+          "id": "w3-fork",
+          "title": "The Fork in the Fog",
+          "giver": "guardian",
+          "brief": "Two paths, one safe. Write a condition that chooses the right road.",
+          "challenge": "w3-fork",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Logic Guardian",
+        "challenge": "boss-w3",
+        "intro": "The guardian raises a gate of pure logic. Answer in code, and the forest will remember you.",
+        "outro": "The mist parts. The forest paths arrange themselves into a single, certain road."
+      }
+    },
+    {
+      "number": 4,
+      "id": "array-ocean",
+      "name": "Array Ocean",
+      "subtitle": "A thousand islands, one tidy index",
+      "description": "Sail between floating crates and islands. Learn to store many things in one list, find items by index and rearrange your cargo like a true collector.",
+      "topics": ["Creating arrays", "Indexes", "Accessing items", "Adding & removing", "Splicing", "Array length", "Iterating"],
+      "topicIds": ["arrays", "loops"],
+      "art": "/assets/environments/world-4-array-ocean.png",
+      "accent": "#2fa78f",
+      "accent2": "#ffe0a0",
+      "biome": "ocean",
+      "map": { "x": 45, "y": 66 },
+      "npc": { "id": "merchant", "name": "Mira the Array Merchant", "role": "Collector of cargo", "x": 720, "y": 450 },
+      "mentor": "merchant",
+      "lessons": ["w4-arrays", "w4-array-moves"],
+      "missions": [
+        {
+          "id": "w4-cargo",
+          "title": "Cargo of the Sea Sprite",
+          "giver": "merchant",
+          "brief": "Mira's ship is overloaded. Help her check the cargo list and pull out the right item.",
+          "challenge": "w4-cargo",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Index Kraken",
+        "challenge": "boss-w4",
+        "intro": "The kraken has tangled every crate. Use array indexing and length to untangle its grip.",
+        "outro": "The sea calms. Your cargo bobs gently, perfectly in order."
+      }
+    },
+    {
+      "number": 5,
+      "id": "looping-desert",
+      "name": "Looping Desert",
+      "subtitle": "Walk once, repeat forever",
+      "description": "The desert repeats itself: dune after dune, ruin after ruin. Discover for and while loops, then repair a sand machine stuck in an endless cycle.",
+      "topics": ["for loops", "while loops", "do...while", "Nested loops", "break", "continue", "Boolean flags"],
+      "topicIds": ["loops", "conditions"],
+      "art": "/assets/environments/world-5-looping-desert.png",
+      "accent": "#d9963f",
+      "accent2": "#ffe4a1",
+      "biome": "desert",
+      "map": { "x": 55, "y": 78 },
+      "npc": { "id": "engineer", "name": "Bolt the Tinkerer", "role": "Desert machine fixer", "x": 760, "y": 470 },
+      "mentor": "engineer",
+      "lessons": ["w5-loops", "w5-loop-control"],
+      "missions": [
+        {
+          "id": "w5-lanterns",
+          "title": "Light the Lantern Row",
+          "giver": "engineer",
+          "brief": "Use a loop to light all five lanterns without writing five separate lines.",
+          "challenge": "w5-lanterns",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Endless Sand Monster",
+        "challenge": "boss-w5",
+        "intro": "A sandstorm loops without end. Repair the loop's stopping condition before the whole desert is buried.",
+        "outro": "The storm loses its rhythm, sputters, and settles into a peaceful spiral of cool air."
+      }
+    },
+    {
+      "number": 6,
+      "id": "function-kingdom",
+      "name": "Function Kingdom",
+      "subtitle": "Reusable spells for everyday quests",
+      "description": "A kingdom of crafters who bottle skills into reusable spells. Learn parameters, arguments and return values to build functions the whole realm can share.",
+      "topics": ["Declarations", "Calling", "Parameters", "Arguments", "Return values", "Scope", "Practical functions"],
+      "topicIds": ["functions", "variables"],
+      "art": "/assets/environments/world-6-function-kingdom.png",
+      "accent": "#7d5bb8",
+      "accent2": "#ffd36b",
+      "biome": "kingdom",
+      "map": { "x": 64.4, "y": 62 },
+      "npc": { "id": "wizard", "name": "The Function Wizard", "role": "Spell inventor", "x": 690, "y": 440 },
+      "mentor": "wizard",
+      "lessons": ["w6-functions", "w6-scope"],
+      "missions": [
+        {
+          "id": "w6-spell",
+          "title": "The Welcome Spell",
+          "giver": "wizard",
+          "brief": "Invent a reusable spell that greets any traveler by name.",
+          "challenge": "w6-spell",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Function Wizard",
+        "challenge": "boss-w6",
+        "intro": "The wizard challenges you to a duel of reusable magic: one function, any number of heroes.",
+        "outro": "The wizard bows. Your spell joins the royal library of reusable magic."
+      }
+    },
+    {
+      "number": 7,
+      "id": "event-city",
+      "name": "Event City",
+      "subtitle": "Everything reacts to something",
+      "description": "Lanterns light when touched, doors open when clicked, markets answer when you type. Learn how events connect a page to the person using it.",
+      "topics": ["Script placement", "Comments", "Link & button events", "Mouse events", "Form events", "Reading values"],
+      "topicIds": ["events", "dom"],
+      "art": "/assets/environments/world-7-event-city.png",
+      "accent": "#c9773e",
+      "accent2": "#ffd36b",
+      "biome": "city",
+      "map": { "x": 72.5, "y": 74 },
+      "npc": { "id": "engineer", "name": "Bolt the DOM Engineer", "role": "City mechanic", "x": 710, "y": 470 },
+      "mentor": "engineer",
+      "lessons": ["w7-events", "w7-forms"],
+      "missions": [
+        {
+          "id": "w7-button",
+          "title": "The Stuck Bell",
+          "giver": "engineer",
+          "brief": "A city bell only rings when a button is clicked. Add the missing event listener.",
+          "challenge": "w7-button",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Silent Clocktower",
+        "challenge": "boss-w7",
+        "intro": "The clocktower froze at dawn. Wire up its controls and read the right value to restart it.",
+        "outro": "Bells ring across Event City. Every window lights up in answer."
+      }
+    },
+    {
+      "number": 8,
+      "id": "dom-castle",
+      "name": "DOM Castle",
+      "subtitle": "Shape the page like clay",
+      "description": "Inside the castle, the walls themselves are made of elements. Learn to select, change, create and insert them to restore the castle's story.",
+      "topics": ["What is the DOM", "Selecting elements", "Parents & children", "Attributes", "Text & images", "Styles", "Creating elements"],
+      "topicIds": ["dom", "events"],
+      "art": "/assets/environments/world-8-dom-castle.png",
+      "accent": "#7a6f9e",
+      "accent2": "#ffd36b",
+      "biome": "castle",
+      "map": { "x": 80.6, "y": 56 },
+      "npc": { "id": "engineer", "name": "Bolt the DOM Engineer", "role": "Castle restorer", "x": 720, "y": 450 },
+      "mentor": "engineer",
+      "lessons": ["w8-dom", "w8-create"],
+      "missions": [
+        {
+          "id": "w8-banner",
+          "title": "The Blank Banner",
+          "giver": "engineer",
+          "brief": "The royal banner lost its words. Select the heading and restore its text.",
+          "challenge": "w8-banner",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Vanishing Hall",
+        "challenge": "boss-w8",
+        "intro": "The great hall has erased itself. Rebuild its title, style and message with the DOM.",
+        "outro": "The hall reassembles in a shimmer of text and colour. The castle remembers itself."
+      }
+    },
+    {
+      "number": 9,
+      "id": "object-academy",
+      "name": "Object Academy",
+      "subtitle": "Bundle knowledge into characters",
+      "description": "Scholars here describe everything as an object: heroes with properties, spells with methods, ideas with constructors. Learn to model the world in JavaScript.",
+      "topics": ["Objects", "Properties", "Methods", "Constructors", "Prototypes", "Checking properties", "Browser location & history"],
+      "topicIds": ["objects", "functions", "browser"],
+      "art": "/assets/environments/world-9-object-academy.png",
+      "accent": "#6f5f9e",
+      "accent2": "#b8e8ff",
+      "biome": "academy",
+      "map": { "x": 87.5, "y": 43 },
+      "npc": { "id": "professor", "name": "Professor Byte", "role": "Academy dean", "x": 700, "y": 430 },
+      "mentor": "professor",
+      "lessons": ["w9-objects", "w9-browser"],
+      "missions": [
+        {
+          "id": "w9-hero",
+          "title": "Build a Hero",
+          "giver": "professor",
+          "brief": "Create an object that describes a hero, with at least one property and one method.",
+          "challenge": "w9-hero",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Prototype Sphinx",
+        "challenge": "boss-w9",
+        "intro": "The sphinx asks a riddle in objects. Describe a creature with properties, a method and a working constructor.",
+        "outro": "The sphinx nods slowly. 'You have learned to shape ideas,' it says, and steps aside."
+      }
+    },
+    {
+      "number": 10,
+      "id": "final-realm",
+      "name": "Final Developer Realm",
+      "subtitle": "Where everything you learned comes together",
+      "description": "At the edge of the code, the Final Developer builds a world from validation, error handling and events. Prove you can build something that survives real mistakes.",
+      "topics": ["Form validation", "Text & email checks", "Dropdowns & radios", "try...catch", "throw", "Event handling", "Mini projects"],
+      "topicIds": ["validation", "errors", "events"],
+      "art": "/assets/environments/world-10-final-developer-realm.png",
+      "accent": "#b56bff",
+      "accent2": "#7de0d0",
+      "biome": "realm",
+      "map": { "x": 91.3, "y": 25 },
+      "npc": { "id": "villager", "name": "The Final Developer", "role": "Architect of the realm", "x": 720, "y": 450 },
+      "mentor": "villager",
+      "lessons": ["w10-validate", "w10-errors"],
+      "missions": [
+        {
+          "id": "w10-form",
+          "title": "The Gatekeeper's Form",
+          "giver": "villager",
+          "brief": "The gate needs a validation spell: reject empty or invalid names before opening.",
+          "challenge": "w10-form",
+          "xp": 50
+        }
+      ],
+      "boss": {
+        "name": "The Final Bug",
+        "challenge": "boss-w10",
+        "intro": "One last creature feeds on unhandled errors. Fight it with validation, exceptions and events — the complete toolkit of a developer.",
+        "outro": "The bug dissolves into clean, readable logs. The realm is yours to build."
+      }
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "achievements": [
+    {
+      "id": "first-line",
+      "name": "First Line of Code",
+      "description": "Run your very first line of JavaScript in the playground or a challenge.",
+      "lore": "Every epic begins with a single semicolon.",
+      "icon": "terminal",
+      "tone": "green",
+      "xp": 20,
+      "condition": { "type": "stat", "key": "runs", "value": 1 }
+    },
+    {
+      "id": "first-mission",
+      "name": "First Mission Completed",
+      "description": "Help a villager by finishing your first story mission.",
+      "lore": "Word travels fast when a hero keeps their promises.",
+      "icon": "flag",
+      "tone": "gold",
+      "xp": 25,
+      "condition": { "type": "stat", "key": "missionsCompleted", "value": 1 }
+    },
+    {
+      "id": "variable-master",
+      "name": "Variable Master",
+      "description": "Complete all three variable-based challenges in Starter Village.",
+      "lore": "You have learned the true names of things.",
+      "icon": "box",
+      "tone": "teal",
+      "xp": 30,
+      "condition": { "type": "challenges", "ids": ["w1-alert", "w1-inventory", "w1-chest-count"], "all": true }
+    },
+    {
+      "id": "logic-explorer",
+      "name": "Logic Explorer",
+      "description": "Complete the Logic Forest path challenge or finish the conditions lesson.",
+      "lore": "When two roads appear, you ask a question.",
+      "icon": "braces",
+      "tone": "violet",
+      "xp": 30,
+      "condition": {
+        "type": "any",
+        "conditions": [
+          { "type": "lessons", "ids": ["w3-conditions"], "all": true },
+          { "type": "challenges", "ids": ["w3-fork"], "all": true }
+        ]
+      }
+    },
+    {
+      "id": "array-collector",
+      "name": "Array Collector",
+      "description": "Complete the Array Ocean cargo challenge.",
+      "lore": "Everything has its index. Everything has its place.",
+      "icon": "list",
+      "tone": "teal",
+      "xp": 30,
+      "condition": { "type": "challenges", "ids": ["w4-cargo"], "all": true }
+    },
+    {
+      "id": "loop-champion",
+      "name": "Loop Champion",
+      "description": "Complete the lantern loop challenge in the Looping Desert.",
+      "lore": "Why write five lines when one can do the work of many?",
+      "icon": "repeat",
+      "tone": "gold",
+      "xp": 30,
+      "condition": { "type": "challenges", "ids": ["w5-lanterns"], "all": true }
+    },
+    {
+      "id": "function-wizard",
+      "name": "Function Wizard",
+      "description": "Defeat the Function Wizard in Function Kingdom.",
+      "lore": "You have bottled a spell and shared it with the world.",
+      "icon": "wand",
+      "tone": "violet",
+      "xp": 40,
+      "condition": { "type": "world", "id": "function-kingdom" }
+    },
+    {
+      "id": "dom-explorer",
+      "name": "DOM Explorer",
+      "description": "Restore the Blank Banner and complete a DOM challenge.",
+      "lore": "The page is not a wall. It is clay.",
+      "icon": "layers",
+      "tone": "gold",
+      "xp": 40,
+      "condition": { "type": "challenges", "ids": ["w8-banner"], "all": true }
+    },
+    {
+      "id": "event-whiz",
+      "name": "Event Whiz",
+      "description": "Ring the city bell by wiring up a button event.",
+      "lore": "Click, listen, react. The city is alive.",
+      "icon": "mouse",
+      "tone": "coral",
+      "xp": 30,
+      "condition": { "type": "challenges", "ids": ["w7-button"], "all": true }
+    },
+    {
+      "id": "object-scholar",
+      "name": "Object Scholar",
+      "description": "Build a hero object with properties and a method.",
+      "lore": "Ideas, it turns out, can have pockets.",
+      "icon": "box",
+      "tone": "teal",
+      "xp": 35,
+      "condition": { "type": "challenges", "ids": ["w9-hero"], "all": true }
+    },
+    {
+      "id": "javascript-hero",
+      "name": "JavaScript Hero",
+      "description": "Complete the Final Developer Realm and finish your journey.",
+      "lore": "You came to play. You left as a developer.",
+      "icon": "crown",
+      "tone": "gold",
+      "xp": 100,
+      "condition": { "type": "world", "id": "final-realm" }
+    },
+    {
+      "id": "world-beater",
+      "name": "Kingdom Saver",
+      "description": "Defeat the boss of Starter Village.",
+      "lore": "The messenger will never forget your name.",
+      "icon": "shield",
+      "tone": "green",
+      "xp": 30,
+      "condition": { "type": "world", "id": "starter-village" }
+    },
+    {
+      "id": "streak-three",
+      "name": "Three Days Running",
+      "description": "Keep a 3-day learning streak.",
+      "lore": "Small steps, repeated, become a path.",
+      "icon": "flame",
+      "tone": "coral",
+      "xp": 25,
+      "condition": { "type": "streak", "value": 3 }
+    },
+    {
+      "id": "level-five",
+      "name": "Rising Star",
+      "description": "Reach level 5.",
+      "lore": "The village has started telling stories about you.",
+      "icon": "star",
+      "tone": "gold",
+      "xp": 25,
+      "condition": { "type": "level", "value": 5 }
+    },
+    {
+      "id": "shard-hunter",
+      "name": "Shard Hunter",
+      "description": "Collect 8 code shards during your adventures.",
+      "lore": "Glowing things are always important. Usually.",
+      "icon": "sparkle",
+      "tone": "teal",
+      "xp": 30,
+      "condition": { "type": "collectibles", "value": 8 }
+    },
+    {
+      "id": "scholar",
+      "name": "Curious Scholar",
+      "description": "Complete 5 lessons from the adventure journal.",
+      "lore": "Questions are the only maps worth carrying.",
+      "icon": "book",
+      "tone": "green",
+      "xp": 30,
+      "condition": { "type": "lessons", "count": 5 }
+    },
+    {
+      "id": "monster-hunter",
+      "name": "Monster Hunter",
+      "description": "Quiet 10 roaming monsters in the open world.",
+      "lore": "The roads are safer, and your boots have stories.",
+      "icon": "sword",
+      "tone": "coral",
+      "xp": 30,
+      "condition": { "type": "stat", "key": "monstersDefeated", "value": 10 }
+    },
+    {
+      "id": "dungeon-delver",
+      "name": "Dungeon Delver",
+      "description": "Open your first dungeon vault.",
+      "lore": "Every cellar has a second cellar. Ask the lantern.",
+      "icon": "map",
+      "tone": "teal",
+      "xp": 40,
+      "condition": { "type": "stat", "key": "dungeonsCleared", "value": 1 }
+    },
+    {
+      "id": "relic-keeper",
+      "name": "Relic Keeper",
+      "description": "Claim the relics from 5 dungeon vaults.",
+      "lore": "A shelf of strange keys is still a shelf of keys.",
+      "icon": "chest",
+      "tone": "gold",
+      "xp": 50,
+      "condition": { "type": "stat", "key": "dungeonChests", "value": 5 }
+    },
+    {
+      "id": "deep-delver",
+      "name": "Deep Delver",
+      "description": "Clear all 10 dungeons beneath the realm.",
+      "lore": "You have met the foundations. They approve.",
+      "icon": "shield",
+      "tone": "violet",
+      "xp": 80,
+      "condition": { "type": "stat", "key": "dungeonsCleared", "value": 10 }
+    }
+  ]
+}

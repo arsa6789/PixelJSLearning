@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vite/
+
+# QA and logs
+*.log
+
+# Python cache from the art pipeline
+scripts/__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db

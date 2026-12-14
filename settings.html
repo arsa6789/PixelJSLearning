@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="Appearance, sound, accessibility and save-data settings for JavaScript Adventure.">
+  <title>Settings — JavaScript Adventure</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/js/pages/settings.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" aria-hidden="true"><img src="/assets/backgrounds/hero-mid.png" alt=""></div>
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a><span class="sep">/</span><span>Settings</span>
+        </nav>
+        <span class="eyebrow">Make it yours</span>
+        <h1 style="margin-top:.6rem">Settings</h1>
+        <p class="lede" style="margin-top:.8rem">Theme, text size, sound, motion and your save data. Everything is stored on this device and applies immediately — no account, no cloud.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:1.2rem">
+      <div class="wrap settings-layout">
+        <div class="settings-stack">
+          <div class="panel" id="appearance">
+            <div class="setting-block" style="margin-top:0">
+              <h2><span data-icon-slot="palette"></span> Appearance</h2>
+              <p>Pick a theme for the page. “Auto” follows your operating system.</p>
+              <div class="theme-swatches" role="group" aria-label="Colour theme" data-theme-options style="margin-top:.7rem">
+                <button type="button" class="theme-swatch" data-theme-choice="auto" aria-pressed="true"><i style="background:linear-gradient(135deg,#f7eed9 0 50%,#262140 50%)"></i>Auto</button>
+                <button type="button" class="theme-swatch" data-theme-choice="light" aria-pressed="false"><i style="background:linear-gradient(135deg,#f7eed9,#e8d9bb)"></i>Daylight</button>
+                <button type="button" class="theme-swatch" data-theme-choice="night" aria-pressed="false"><i style="background:linear-gradient(135deg,#262140,#17142a)"></i>Night</button>
+              </div>
+            </div>
+            <div class="setting-block">
+              <h2>Text size</h2>
+              <p>Make every page easier to read. Layouts reflow rather than clip.</p>
+              <div class="segmented" role="group" aria-label="Text size" data-text-options style="margin-top:.7rem;max-width:18rem">
+                <button type="button" data-text-choice="sm" aria-pressed="false">Small</button>
+                <button type="button" data-text-choice="md" aria-pressed="true">Default</button>
+                <button type="button" data-text-choice="lg" aria-pressed="false">Large</button>
+              </div>
+            </div>
+            <div class="setting-block">
+              <div class="switch-row">
+                <div class="switch-copy">
+                  <strong>Animated details</strong>
+                  <span>Sprite idles, drifting clouds and confetti. Turning this off also respects reduced-motion preferences on your device.</span>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Animated details" data-toggle="animations"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" id="sound">
+            <div class="setting-block" style="margin-top:0">
+              <h2><span data-icon-slot="volume"></span> Sound</h2>
+              <p>All sounds are generated in the browser with the Web Audio API. No audio files are downloaded.</p>
+              <div class="switch-row">
+                <div class="switch-copy">
+                  <strong>Sound effects</strong>
+                  <span>Clicks, rewards, errors and footsteps during adventures.</span>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Sound effects" data-toggle="sound"></button>
+              </div>
+              <div class="switch-row">
+                <div class="switch-copy">
+                  <strong>Background music</strong>
+                  <span>A quiet, looping theme in the adventure. Off by default so you can choose it.</span>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Background music" data-toggle="music"></button>
+              </div>
+              <button type="button" class="btn btn--outline btn--sm" data-test-sound style="margin-top:.6rem">Test the sound</button>
+            </div>
+          </div>
+
+          <div class="panel" id="accessibility">
+            <div class="setting-block" style="margin-top:0">
+              <h2><span data-icon-slot="accessibility"></span> Accessibility</h2>
+              <p>The adventure is designed to be played with a keyboard alone, with a mouse, or with touch.</p>
+              <ul style="display:grid;gap:.5rem;margin-top:.7rem;padding:0;list-style:none;font-size:.88rem">
+                <li style="display:flex;gap:.55rem"><span style="color:var(--accent)">✦</span><span><strong>Keyboard first.</strong> Tab reaches every control. Modals trap focus and return it when closed.</span></li>
+                <li style="display:flex;gap:.55rem"><span style="color:var(--accent)">✦</span><span><strong>Colour is never the only signal.</strong> Checks use icons and labels as well as green or red.</span></li>
+                <li style="display:flex;gap:.55rem"><span style="color:var(--accent)">✦</span><span><strong>Motion can be reduced.</strong> Turn off animated details above, or enable Reduce Motion in your operating system.</span></li>
+                <li style="display:flex;gap:.55rem"><span style="color:var(--accent)">✦</span><span><strong>Younger readers.</strong> Large text plus the Glossary makes unfamiliar words easy to look up.</span></li>
+              </ul>
+              <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem">
+                <a class="btn btn--outline btn--sm" href="/glossary.html">Open the glossary</a>
+                <a class="btn btn--ghost btn--sm" href="#shortcuts">Keyboard shortcuts</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" id="shortcuts">
+            <div class="setting-block" style="margin-top:0">
+              <h2><span data-icon-slot="key"></span> Keyboard shortcuts</h2>
+              <p>Useful everywhere, and especially in Adventure mode.</p>
+              <div class="data-stat"><span>Walk</span><strong><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows</strong></div>
+              <div class="data-stat"><span>Talk / interact</span><strong><kbd>E</kbd> or <kbd>Space</kbd></strong></div>
+              <div class="data-stat"><span>Advance dialogue</span><strong><kbd>Space</kbd> / <kbd>Enter</kbd></strong></div>
+              <div class="data-stat"><span>Run code in an editor</span><strong><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></strong></div>
+              <div class="data-stat"><span>Close a dialog</span><strong><kbd>Esc</kbd></strong></div>
+              <div class="data-stat"><span>Focus glossary search</span><strong><kbd>/</kbd></strong></div>
+            </div>
+          </div>
+
+          <div class="panel" id="data">
+            <div class="setting-block" style="margin-top:0">
+              <h2><span data-icon-slot="download"></span> Backup &amp; data</h2>
+              <p>Your progress is saved in localStorage. Export a backup before clearing browser data or moving to another device.</p>
+              <div class="two-col" style="gap:.6rem;margin-top:.8rem">
+                <button type="button" class="btn btn--primary" data-export data-btn-icon="download">Export save file</button>
+                <button type="button" class="btn btn--outline" data-import data-btn-icon="upload">Import a save file</button>
+              </div>
+              <input type="file" accept="application/json,.json" data-import-file hidden>
+              <p class="muted" style="font-size:.76rem;margin-top:.6rem">The file contains your name, progress and settings. It never leaves your device unless you share it.</p>
+            </div>
+            <div class="setting-block danger-zone" id="danger">
+              <h2 style="font-size:1.1rem">Start over</h2>
+              <p style="font-size:.84rem;color:var(--ink-soft)">Erase your profile, XP, completed lessons, achievements and adventure position on this browser. This cannot be undone. Export a backup first if you want to keep a copy.</p>
+              <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem">
+                <button type="button" class="btn btn--outline btn--sm" data-reset-progress>Reset all progress</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="settings-aside" aria-label="Save status and about">
+          <div class="panel panel--parchment">
+            <div class="panel__head" style="margin-bottom:.5rem">
+              <div>
+                <h2 class="panel__title" style="font-size:1rem"><span data-icon-slot="save"></span> Save status</h2>
+                <p class="panel__hint">Updated automatically after every action.</p>
+              </div>
+            </div>
+            <div class="data-stat"><span>Adventurer</span><strong data-save-name>Adventurer</strong></div>
+            <div class="data-stat"><span>Level</span><strong data-save-level>1</strong></div>
+            <div class="data-stat"><span>Save size</span><strong data-save-size>—</strong></div>
+            <div class="data-stat"><span>Last updated</span><strong data-save-updated>—</strong></div>
+            <div class="data-stat"><span>Storage</span><strong data-save-storage>Local</strong></div>
+            <p class="muted" style="font-size:.74rem;margin-top:.6rem"><span data-icon-slot="info"></span> Clearing site data or using a private window may remove the save. Export a backup for long journeys.</p>
+          </div>
+
+          <div class="panel panel--tight">
+            <h2 class="panel__title" style="font-size:1rem"><span data-icon-slot="user"></span> Profile</h2>
+            <p class="panel__hint">Change your name or avatar.</p>
+            <a class="btn btn--outline btn--block" style="margin-top:.6rem" href="/profile.html">Edit profile</a>
+          </div>
+
+          <div class="panel panel--tight">
+            <h2 class="panel__title" style="font-size:1rem"><span data-icon-slot="info"></span> About</h2>
+            <div class="data-stat"><span>App</span><strong>JavaScript Adventure</strong></div>
+            <div class="data-stat"><span>Version</span><strong>1.0.0</strong></div>
+            <div class="data-stat"><span>Stack</span><strong>HTML · CSS · JS</strong></div>
+            <p class="muted" style="font-size:.76rem;margin-top:.5rem">Art, music and code are original to this project. Fonts are used under the SIL Open Font License.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

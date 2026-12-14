@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="A safe JavaScript playground with a live preview, console and beginner-friendly examples.">
+  <title>Playground — JavaScript Adventure</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/js/pages/playground.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" aria-hidden="true"><img src="/assets/backgrounds/hero-sky.png" alt=""></div>
+      <div class="wrap-wide">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a><span class="sep">/</span><span>Playground</span>
+        </nav>
+        <span class="eyebrow">Your quiet workshop</span>
+        <h1 style="margin-top:.6rem">The playground</h1>
+        <p class="lede" style="margin-top:.8rem">Write any JavaScript you like. Press <strong>Run code</strong> and it runs in a sandbox — a separate little browser with no network, no cookies and no way to touch the rest of the site. You cannot break anything here.</p>
+        <div class="chip-row" style="margin-top:1.1rem">
+          <span class="tag tag--green" data-icon-tag="shield">Sandboxed &amp; private</span>
+          <span class="tag tag--gold" data-icon-tag="terminal">Live console</span>
+          <span class="tag tag--ink" data-icon-tag="save">Saves in this browser</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:1.5rem" aria-labelledby="playground-title">
+      <div class="wrap-wide playground-layout">
+        <div class="playground-main">
+          <div class="panel panel--tight">
+            <div class="panel__head" style="align-items:flex-end;margin-bottom:.7rem">
+              <div>
+                <h2 class="panel__title" id="playground-title"><span data-icon-slot="terminal"></span> Scratchpad</h2>
+                <p class="panel__hint">Your work is saved automatically on this device.</p>
+              </div>
+              <div class="chip-row">
+                <button type="button" class="btn btn--outline btn--sm" data-save-now data-btn-icon="save">Save now</button>
+                <button type="button" class="btn btn--ghost btn--sm" data-clear>Clear</button>
+              </div>
+            </div>
+            <div class="playground-editor" data-editor></div>
+            <div class="challenge-actions" style="margin-top:.6rem">
+              <span class="muted" style="font-size:.76rem" data-save-state>Saved just now</span>
+              <span class="muted" style="font-size:.76rem">Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to run</span>
+            </div>
+          </div>
+
+          <div class="demo-output">
+            <div class="demo-preview">
+              <div class="preview-head">
+                <span data-icon-slot="monitor-play"></span><span>Page preview</span>
+                <span class="preview-note" style="margin-left:auto">Rendered in a sandboxed frame</span>
+              </div>
+              <div class="preview-holder" data-preview></div>
+            </div>
+            <div data-console></div>
+          </div>
+
+          <div class="panel panel--parchment">
+            <div class="panel__head" style="margin-bottom:.5rem">
+              <div>
+                <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="lightbulb"></span> Things to try</h2>
+                <p class="panel__hint">Small experiments that teach something real.</p>
+              </div>
+            </div>
+            <div class="chip-row" data-idea-chips>
+              <button type="button" class="tag tag--ink" data-idea="console.log(2 + 2 * 3);">Change the maths</button>
+              <button type="button" class="tag tag--ink" data-idea='console.log("Nova".length);'>Measure a name</button>
+              <button type="button" class="tag tag--ink" data-idea="let tea = 3;&#10;tea = tea + 2;&#10;console.log(`Tea: ${tea}`);">Refill a variable</button>
+              <button type="button" class="tag tag--ink" data-idea="for (let i = 1; i &lt;= 5; i++) {\n  console.log(`Lantern ${i}`);\n}">Light five lanterns</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="playground-aside" aria-label="Examples and help">
+          <div class="panel panel--tight">
+            <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="scroll"></span> Example spells</h2>
+            <p class="panel__hint">Load one, then make it your own.</p>
+            <div class="example-list" data-example-list></div>
+          </div>
+
+          <div class="panel panel--tight">
+            <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="shield"></span> How the sandbox works</h2>
+            <ul class="check-list" style="display:grid;gap:.45rem;margin:.5rem 0 0;padding:0;list-style:none;font-size:.82rem">
+              <li style="display:flex;gap:.5rem"><span style="color:var(--accent)">✦</span><span>Each run creates a fresh frame that is thrown away afterwards.</span></li>
+              <li style="display:flex;gap:.5rem"><span style="color:var(--accent)">✦</span><span>There is no network access, so nothing is uploaded or downloaded.</span></li>
+              <li style="display:flex;gap:.5rem"><span style="color:var(--accent)">✦</span><span>Runaway loops are stopped automatically after four seconds.</span></li>
+            </ul>
+          </div>
+
+          <div class="panel panel--parchment">
+            <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="target"></span> Want a goal?</h2>
+            <p class="panel__hint">Challenges give you a brief, automatic checks and hints when you are stuck.</p>
+            <a class="btn btn--primary btn--block" style="margin-top:.7rem" href="/challenges.html">Browse challenges</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

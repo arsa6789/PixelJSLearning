@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="Sixteen hand-made achievements to collect as you learn JavaScript.">
+  <title>Achievements — JavaScript Adventure</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/js/pages/achievements.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" aria-hidden="true"><img src="/assets/environments/world-9-object-academy.png" alt=""></div>
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a><span class="sep">/</span><span>Achievements</span>
+        </nav>
+        <span class="eyebrow">The trophy hall</span>
+        <h1 style="margin-top:.6rem">Achievements</h1>
+        <p class="lede" style="margin-top:.8rem">A record of the things you have actually done. Each medal is earned by playing — running code, finishing missions, keeping a streak and exploring the whole realm.</p>
+        <div class="profile-meta" style="margin-top:1rem">
+          <span class="tag tag--gold" data-trophy="count">0 / 16 unlocked</span>
+          <span class="tag tag--green" data-trophy="xp">0 XP earned</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:1.2rem" aria-labelledby="trophy-title">
+      <div class="wrap">
+        <div class="panel panel--parchment" style="margin-bottom:1.4rem">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;justify-content:space-between">
+            <div>
+              <h2 class="panel__title" id="trophy-title"><span data-icon-slot="trophy"></span> The trophy hall</h2>
+              <p class="panel__hint" data-trophy="hint">Locked medals show exactly what they need. No secrets, no grinding.</p>
+            </div>
+            <div style="min-width:14rem;flex:1;max-width:24rem">
+              <div class="progress-label"><span>Collection complete</span><span data-trophy="percent">0%</span></div>
+              <div class="progress progress--lg"><i class="progress__fill" data-trophy="bar" style="width:0%"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="challenge-toolbar" role="group" aria-label="Filter achievements">
+          <div class="filter-group">
+            <span class="filter-label">Show</span>
+            <button type="button" class="filter-chip is-active" data-filter="all" aria-pressed="true">All medals</button>
+            <button type="button" class="filter-chip" data-filter="unlocked" aria-pressed="false">Unlocked</button>
+            <button type="button" class="filter-chip" data-filter="locked" aria-pressed="false">Still locked</button>
+            <button type="button" class="filter-chip" data-filter="close" aria-pressed="false">Almost there</button>
+          </div>
+          <span class="muted" style="font-size:.8rem;margin-left:auto" data-filter-count>16 medals</span>
+        </div>
+
+        <div class="achievement-grid" data-achievement-grid>
+          <p class="muted">Polishing the medals…</p>
+        </div>
+        <div class="empty-state" data-achievements-empty hidden>
+          <span class="icon-tile icon-tile--gold" data-icon-slot="trophy"></span>
+          <h2 style="font-size:1.2rem">Nothing here yet</h2>
+          <p class="muted">Try another filter — or go and earn a medal.</p>
+          <a class="btn btn--primary" href="/worlds.html">Back to the world map</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

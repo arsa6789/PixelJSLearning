@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="Story missions, boss battles and practice challenges for every JavaScript skill in the adventure.">
+  <title>Challenges — JavaScript Adventure</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/js/pages/challenges.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" aria-hidden="true"><img src="/assets/environments/world-7-event-city.png" alt=""></div>
+      <div class="wrap-wide">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a><span class="sep">/</span><span>Challenges</span>
+        </nav>
+        <span class="eyebrow">Put the spell to work</span>
+        <h1 style="margin-top:.6rem">Challenges</h1>
+        <p class="lede" style="margin-top:.8rem">Every challenge has a brief, a real editor, automatic checks and three hints. Missions move the story; bosses guard the gates; practice challenges sharpen a single skill.</p>
+        <div class="chip-row" style="margin-top:1.1rem">
+          <span class="tag tag--gold" data-summary="done">0 completed</span>
+          <span class="tag tag--green" data-summary="available">0 challenges</span>
+          <span class="tag tag--ink" data-summary="xp">0 XP on the table</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:1.2rem" aria-labelledby="challenge-list-title">
+      <div class="wrap-wide">
+        <div class="challenge-toolbar" role="search" aria-label="Filter challenges">
+          <label class="field" style="margin:0;max-width:18rem;flex:1 1 12rem">
+            <span class="sr-only">Search challenges</span>
+            <input class="input" type="search" placeholder="Search title, topic or brief…" data-search>
+          </label>
+          <div class="filter-group" aria-label="Challenge type">
+            <span class="filter-label">Type</span>
+            <button type="button" class="filter-chip is-active" data-kind="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-chip" data-kind="mission" aria-pressed="false">Missions</button>
+            <button type="button" class="filter-chip" data-kind="boss" aria-pressed="false">Bosses</button>
+            <button type="button" class="filter-chip" data-kind="challenge" aria-pressed="false">Practice</button>
+          </div>
+          <label class="field" style="margin:0;max-width:12rem">
+            <span class="sr-only">Filter by world</span>
+            <select class="select" data-world>
+              <option value="all">All worlds</option>
+            </select>
+          </label>
+          <label class="field" style="margin:0;max-width:12rem">
+            <span class="sr-only">Filter by difficulty</span>
+            <select class="select" data-difficulty>
+              <option value="all">All difficulties</option>
+              <option value="beginner">Beginner</option>
+              <option value="easy">Easy</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn--ghost btn--sm" data-reset-filters>Reset</button>
+        </div>
+
+        <div class="panel__head" style="align-items:flex-end;margin-bottom:1rem">
+          <div>
+            <h2 id="challenge-list-title" style="font-size:1.5rem" data-result-title>All challenges</h2>
+            <p class="panel__hint" data-result-count>Loading challenges…</p>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="filter-chip" data-quick="unfinished">Not yet done</button>
+            <button type="button" class="filter-chip" data-quick="boss">Boss battles</button>
+          </div>
+        </div>
+
+        <div class="challenge-grid" data-challenge-grid>
+          <p class="muted">Unrolling the challenge scrolls…</p>
+        </div>
+        <div class="empty-state" data-empty hidden>
+          <span class="icon-tile icon-tile--gold" data-icon-slot="search"></span>
+          <h2 style="font-size:1.2rem">No challenges match that filter</h2>
+          <p class="muted">Try a different type or clear the search.</p>
+          <button type="button" class="btn btn--outline" data-reset-filters>Show everything</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

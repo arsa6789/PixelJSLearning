@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="auto" data-text="md" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7eed9">
+  <meta name="description" content="Your JavaScript Adventure profile: level, XP, streaks, world progress, daily quests and recent activity.">
+  <title>Profile — JavaScript Adventure</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/js/pages/profile.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="section" style="padding-top:6rem" aria-labelledby="profile-title">
+      <div class="wrap">
+        <div class="profile-hero panel" data-profile-hero>
+          <div class="profile-avatar" data-avatar></div>
+          <div class="profile-hero__main">
+            <h1 class="profile-name" id="profile-title" data-name>Adventurer</h1>
+            <p class="profile-title" data-title>Curious Explorer · Level 1</p>
+            <div class="profile-meta">
+              <span class="tag tag--gold" data-meta="level">Level 1</span>
+              <span class="tag tag--green" data-meta="streak">1 day streak</span>
+              <span class="tag tag--ink" data-meta="joined">Joined today</span>
+            </div>
+          </div>
+          <div class="profile-hero__level">
+            <div class="stat-card" style="text-align:center;padding:.9rem 1.2rem">
+              <div class="stat-card__value" data-level-number style="font-size:2.2rem">1</div>
+              <div class="stat-card__label">Hero level</div>
+            </div>
+            <button type="button" class="btn btn--outline" data-edit-profile>Edit profile</button>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-top:1.3rem;align-items:start">
+          <div style="display:grid;gap:1rem">
+            <div class="panel panel--tight">
+              <div class="panel__head" style="margin-bottom:.5rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.05rem"><span data-icon-slot="zap"></span> Level &amp; experience</h2>
+                  <p class="panel__hint" data-level-hint>Keep learning to reach the next level.</p>
+                </div>
+                <span class="tag tag--gold" data-level-xp>0 XP</span>
+              </div>
+              <div class="progress-label"><span data-level-current>0 XP</span><span data-level-next>100 XP</span></div>
+              <div class="progress progress--lg" style="margin-bottom:.4rem"><i class="progress__fill" data-level-bar style="width:0%"></i></div>
+              <div class="stat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.55rem;margin-top:.7rem">
+                <div class="stat-card"><div><div class="stat-card__value" data-stat="xp">0</div><div class="stat-card__label">XP earned</div></div></div>
+                <div class="stat-card"><div><div class="stat-card__value" data-stat="coins">0</div><div class="stat-card__label">Coins</div></div></div>
+                <div class="stat-card"><div><div class="stat-card__value" data-stat="runs">0</div><div class="stat-card__label">Code runs</div></div></div>
+                <div class="stat-card"><div><div class="stat-card__value" data-stat="lines">0</div><div class="stat-card__label">Lines run</div></div></div>
+              </div>
+            </div>
+
+            <div class="panel panel--tight">
+              <div class="panel__head" style="margin-bottom:.6rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.05rem"><span data-icon-slot="trophy"></span> The journey so far</h2>
+                  <p class="panel__hint">Every number is something you actually did.</p>
+                </div>
+              </div>
+              <div class="stat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem" data-journey-stats></div>
+            </div>
+
+            <div class="panel panel--tight">
+              <div class="panel__head" style="margin-bottom:.6rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.05rem"><span data-icon-slot="map"></span> World progress</h2>
+                  <p class="panel__hint">Ten paths, from the village gate to the final realm.</p>
+                </div>
+                <span class="tag tag--ink" data-overall>0%</span>
+              </div>
+              <div data-world-progress></div>
+            </div>
+
+            <div class="panel panel--tight">
+              <div class="panel__head" style="margin-bottom:.6rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.05rem"><span data-icon-slot="clock"></span> Recent activity</h2>
+                  <p class="panel__hint">The last few things that happened on your journey.</p>
+                </div>
+              </div>
+              <div data-activity></div>
+            </div>
+          </div>
+
+          <aside style="display:grid;gap:1rem" aria-label="Daily quests and collection">
+            <div class="panel panel--parchment">
+              <div class="panel__head" style="margin-bottom:.45rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="sun"></span> Daily quests</h2>
+                  <p class="panel__hint" data-daily-date>Refresh at midnight</p>
+                </div>
+              </div>
+              <div data-daily-quests></div>
+            </div>
+
+            <div class="panel panel--tight">
+              <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="flame"></span> Your streak</h2>
+              <p class="panel__hint" data-streak-label>Day 1</p>
+              <div class="streak-week" style="margin-top:.5rem" data-streak-week></div>
+              <p class="muted" style="font-size:.76rem;margin-top:.55rem">Visit and finish something each day to keep the flame alive. A missed day resets the count, not your progress.</p>
+            </div>
+
+            <div class="panel panel--tight">
+              <div class="panel__head" style="margin-bottom:.4rem">
+                <div>
+                  <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="medal"></span> Achievements</h2>
+                  <p class="panel__hint" data-achievement-count>0 of 16</p>
+                </div>
+              </div>
+              <div class="chip-row" data-achievement-mini></div>
+              <a class="btn btn--outline btn--block" style="margin-top:.7rem" href="/achievements.html">Open the trophy hall</a>
+            </div>
+
+            <div class="panel panel--tight">
+              <h2 class="panel__title" style="font-size:1.02rem"><span data-icon-slot="settings"></span> Your data</h2>
+              <p class="panel__hint">Progress lives in this browser. Export it before clearing site data.</p>
+              <div style="display:grid;gap:.4rem;margin-top:.6rem">
+                <a class="btn btn--outline btn--sm" href="/settings.html">Backup &amp; settings</a>
+                <a class="btn btn--ghost btn--sm" href="/worlds.html">Back to the world map</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>
