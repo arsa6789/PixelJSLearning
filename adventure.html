@@ -53,6 +53,7 @@
             <span class="game-stats__divider" aria-hidden="true"></span>
             <span title="Code shards found"><span data-icon-slot="sparkle" aria-hidden="true"></span><b data-hud-shards>0/3</b></span>
           </div>
+          <div class="game-hearts" data-hud-hearts role="img" aria-label="Health: 5 of 5 hearts"></div>
           <button type="button" class="game-icon-btn" data-open-map aria-label="Travel to another world" title="World map">
             <span data-icon-slot="map" aria-hidden="true"></span>
           </button>
@@ -81,8 +82,8 @@
       <div class="interact-prompt" data-prompt hidden><kbd>E</kbd><span data-prompt-label>Talk</span></div>
 
       <div class="game-hint">
-        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd> interact<br>
-        Find the <strong style="color:#ffd36b">!</strong> marks and the boss gate.
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd> interact · <kbd>F</kbd> attack<br>
+        Find the <strong style="color:#ffd36b">!</strong> marks, dungeon stairs and the boss gate.
       </div>
 
       <div class="game-controls" aria-label="Touch controls">
@@ -92,6 +93,10 @@
           <button type="button" class="dpad-btn" data-dir="down" aria-label="Move down"><span data-icon-slot="arrow-down" aria-hidden="true"></span></button>
           <button type="button" class="dpad-btn" data-dir="right" aria-label="Move right"><span data-icon-slot="arrow-right" aria-hidden="true"></span></button>
         </div>
+        <button type="button" class="game-action-btn game-action-btn--attack" data-attack aria-label="ATK: attack nearby monsters">
+          <span data-icon-slot="sword" aria-hidden="true"></span>
+          <span>ATK</span>
+        </button>
         <button type="button" class="game-action-btn" data-action aria-label="ACT: interact">
           <span data-icon-slot="key" aria-hidden="true"></span>
           <span>ACT</span>

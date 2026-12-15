@@ -38,17 +38,15 @@ export function portraitHTML(key = 'hero', { animate = true } = {}) {
   return `<div class="portrait-frame"><span class="sprite ${animate ? 'sprite-portrait' : ''}" style="${style};transform:scale(0.92) translateY(5px)" aria-hidden="true"></span></div>`;
 }
 
+const AVATAR_ROLES = new Set(['hero', 'professor', 'guide', 'merchant', 'wizard', 'guardian', 'engineer', 'villager', 'boss', 'smith']);
+
+/* Square portraits cropped from the character sheets. The role's button,
+   header bubble and profile card all scale the same file with `contain`, so
+   NPCs and the hero keep a consistent silhouette in every context. */
 export function avatarStyle(key = 'hero') {
-  if (key === 'hero' || !key) {
-    return `background-image:url('${SPRITE_FILES.hero}');background-size:384px 320px;background-position:0 0;width:64px;height:80px`;
-  }
-  const file = SPRITE_FILES[key] || SPRITE_FILES.hero;
-  if (file === SPRITE_FILES.hero) {
-    return `background-image:url('${SPRITE_FILES.hero}');background-size:384px 320px;background-position:0 0;width:64px;height:80px`;
-  }
-  const roleKey = key.replace(/^npc-/, '');
-  const roleFile = SPRITE_FILES[roleKey] || file;
-  return `background-image:url('${roleFile}');background-size:64px 40px;background-position:0 0;width:64px;height:40px`;
+  const roleKey = String(key || 'hero').replace(/^npc-/, '');
+  const role = AVATAR_ROLES.has(roleKey) ? roleKey : 'hero';
+  return `background-image:url('/assets/avatars/${role}.png');background-size:contain;background-position:center;background-repeat:no-repeat`;
 }
 
 /* ---------------------------------------------------------------- toasts */

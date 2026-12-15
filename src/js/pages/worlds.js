@@ -7,8 +7,11 @@ import {
   getWorldProgress,
   getState,
   isWorldUnlocked,
+  getDungeonRecord,
+  monsterDefeats,
 } from '../core/state.js';
 import { CHALLENGE_MAP } from '../../data/challenges.js';
+import { dungeonForWorld } from '../../data/dungeons.js';
 import { TOPIC_ICONS } from '../core/config.js';
 import { openModal } from '../core/ui.js';
 import { escapeHTML } from '../core/utils.js';
@@ -72,6 +75,9 @@ function worldCard(world) {
   const done = Boolean(state.worlds[world.id]?.bossDefeated);
   const current = world.id === currentId && !done;
   const boss = world.boss;
+  const dungeon = dungeonForWorld(world.id);
+  const dungeonRecord = getDungeonRecord(world.id);
+  const quieted = monsterDefeats(world.id);
   return `
     <article class="card world-card ${unlocked ? '' : 'world-card--locked'} ${current ? 'world-card--current' : ''}" id="${world.id}">
       <div class="world-card__media">
@@ -94,7 +100,7 @@ function worldCard(world) {
           <div class="progress ${done ? 'progress--teal' : ''}"><i class="progress__fill" style="width:${progress.percent}%"></i></div>
         </div>
         <div class="world-card__foot">
-          <span class="muted" style="font-size:.72rem;font-weight:800">${world.lessons.length} lessons · ${world.missions.length} mission${world.missions.length === 1 ? '' : 's'} · ${boss ? '1 boss' : 'no boss'}</span>
+          <span class="muted" style="font-size:.72rem;font-weight:800">${world.lessons.length} lessons · ${world.missions.length} mission${world.missions.length === 1 ? '' : 's'} · ${boss ? '1 boss' : 'no boss'}${dungeon ? ` · ${dungeonRecord.clearedAt ? 'dungeon cleared' : '1 dungeon'}` : ''}</span>
           ${unlocked
             ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap"><a class="btn btn--outline btn--sm" href="/lesson.html?world=${world.id}">Lessons</a><a class="btn btn--primary btn--sm" href="/adventure.html?world=${world.id}">Enter ${icon('arrow-right')}</a></div>`
             : `<button type="button" class="btn btn--paper btn--sm" data-world-locked="${world.id}">${icon('lock')} Unlock</button>`}
@@ -117,6 +123,9 @@ function openWorld(worldId) {
   const progress = getWorldProgress(world.id);
   const bossChallenge = CHALLENGE_MAP[world.boss?.challenge];
   const doneBoss = Boolean(state.worlds[world.id]?.bossDefeated);
+  const dungeon = dungeonForWorld(world.id);
+  const dungeonRecord = getDungeonRecord(world.id);
+  const quieted = monsterDefeats(world.id);
   openModal({
     title: `World ${world.number} · ${world.name}`,
     subtitle: world.subtitle,
@@ -157,6 +166,17 @@ function openWorld(worldId) {
             ` : ''}
           </div>
         </div>
+        ${dungeon ? `
+          <div class="panel panel--tight" style="display:grid;gap:.4rem">
+            <h3 style="font-size:1rem;display:flex;align-items:center;gap:.35rem">${icon('flame')} ${escapeHTML(dungeon.name)}</h3>
+            <p class="muted" style="font-size:.8rem;margin:0">${escapeHTML(dungeon.lore)}</p>
+            <div class="challenge-meta" style="margin-top:.2rem">
+              <span class="tag ${dungeonRecord.clearedAt ? 'tag--green' : 'tag--gold'}">${icon(dungeonRecord.clearedAt ? 'check' : 'flame')} ${dungeonRecord.clearedAt ? 'Vault cleared' : dungeonRecord.runeSolvedAt ? 'Rune solved' : dungeonRecord.visits ? 'Explored' : 'Unentered'}</span>
+              <span class="tag tag--ink">${icon('sword')} ${quieted} monster${quieted === 1 ? '' : 's'} quieted</span>
+              ${dungeonRecord.relic ? `<span class="tag tag--teal">${icon('chest')} ${escapeHTML(dungeonRecord.relic.name)}</span>` : ''}
+            </div>
+          </div>
+        ` : ''}
         <div class="progress-label"><span>World progress</span><span>${progress.percent}%</span></div>
         <div class="progress progress--lg"><i class="progress__fill" style="width:${progress.percent}%"></i></div>
       </div>

@@ -37,9 +37,9 @@ The site must be served over HTTP. Opening the `.html` files directly from `file
 - **10 original pixel-art worlds**, each with its own 1280×720 environment, palette, characters, parallax layers and story.
 - **23 lessons** across the worlds, with story framing, analogies, annotated code, live demos and an editable practice step.
 - **35 challenges**: 12 story missions, 10 code-driven boss battles and 13 practice challenges.
-- **16 achievements** covering lessons, missions, bosses, shards, streaks and exploration.
+- **20 achievements** covering lessons, missions, bosses, shards, streaks, monsters and dungeons.
 - **70-term glossary** with search, A–Z filtering, related terms and code examples.
-- **Playable adventure mode** on a scaled canvas: walking, collision, camera follow, NPC idle/walk animation, dialogue with branching choices, collectible shards, quest tracking, boss gates, fast travel, pause/help, victory sequence and auto-save.
+- **Playable open-world adventure mode** on a scaled canvas: walking, collision, camera follow, NPC dialogue, collectible shards, quest tracking, boss gates, roaming monsters with chase AI and real-time combat, ten hand-built dungeons with a code-runed gate, vault relics, fast travel, pause/help, victory sequence and auto-save.
 - **Progressive unlocking**: completing a world's lessons, missions and boss opens the next world; locked worlds explain what is still missing.
 - **Real code execution** in a sandboxed iframe with a custom editor, line gutter, console capture, error capture, keyboard shortcut and a hard timeout.
 - **Reward loop**: XP, coins, levels with titles, daily streaks, daily quests and activity history.
@@ -47,7 +47,7 @@ The site must be served over HTTP. Opening the `.html` files directly from `file
 - **Playground** with starter examples, "things to try" snippets, a persistent editor and the same sandboxed console.
 - **Settings** for light/night/auto theme, three text sizes, animated details, sound effects, generated background music, keyboard shortcut reference, save export/import and a guarded progress reset.
 - **Accessibility work**: skip link, one `h1` per page, landmarks, labelled controls, visible focus states, keyboard-operable adventure, focus-trapped modals, reduced-motion support, 4.5:1 text contrast in both themes, and mobile touch targets of at least 32px (40px+ for primary mobile actions).
-- **Responsive and touch-ready**: collapsible mission tracker, on-screen direction pad and ACT button, no horizontal overflow at 390px wide.
+- **Responsive and touch-ready**: collapsible mission tracker, on-screen direction pad, ATK and ACT buttons, no horizontal overflow at 390px wide.
 - **Local-first persistence**: progress is auto-saved to `localStorage` under `js-adventure.save.v1`, with JSON export/import for backup.
 
 The production site makes **no third-party requests** at runtime: fonts, artwork and scripts are all served locally, and audio is synthesised in the browser.
@@ -162,8 +162,9 @@ Automated QA used **axe-core 4.14.1** against WCAG 2.0/2.1 A and AA rules on 14 
 │   │   ├── worlds.json        # world, lesson, mission and boss definitions
 │   │   ├── lessons.js         # 23 lesson texts, demos and tests
 │   │   ├── challenges.js      # 35 mission/boss/practice challenges
+│   │   ├── dungeons.js        # ten dungeons, rune challenges, monsters and camps
 │   │   ├── glossary.js        # 70 glossary entries
-│   │   └── achievements.json  # 16 achievement definitions
+│   │   └── achievements.json  # 20 achievement definitions
 │   └── js/
 │       ├── core/              # app shell, state, storage, routing helpers,
 │       │                      # achievements, audio, editor, sandbox, UI

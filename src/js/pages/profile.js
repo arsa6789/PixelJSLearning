@@ -40,7 +40,7 @@ function setText(selector, value) {
 function renderHero() {
   const state = getState();
   const level = levelFromXP(state.xp);
-  const avatar = document.querySelector('[data-avatar]');
+  const avatar = document.querySelector('[data-profile-avatar]');
   if (avatar) {
     avatar.style.cssText = avatarStyle(state.profile.avatar || 'hero');
     avatar.className = `profile-avatar ${state.profile.avatar === 'hero' ? '' : 'profile-avatar--npc'}`;

@@ -105,6 +105,28 @@ const RECIPES = {
   quest: () => {
     [NOTES.E5, NOTES.G5, NOTES.B4].forEach((f, i) => tone({ freq: f, type: 'triangle', start: i * 0.08, duration: 0.2, gain: 0.1 }));
   },
+  swing: () => tone({ freq: 240, type: 'triangle', duration: 0.12, gain: 0.08, slideTo: 540 }),
+  hit: () => {
+    tone({ freq: 150, type: 'square', duration: 0.08, gain: 0.09, slideTo: 88 });
+    tone({ freq: 62, type: 'sine', duration: 0.12, gain: 0.08 });
+  },
+  hurt: () => {
+    tone({ freq: 96, type: 'sawtooth', duration: 0.2, gain: 0.1, slideTo: 54 });
+    tone({ freq: 180, type: 'square', duration: 0.08, gain: 0.05 });
+  },
+  monsterDown: () => {
+    [440, 330, 220].forEach((freq, index) => tone({ freq, type: 'triangle', start: index * 0.06, duration: 0.16, gain: 0.1 }));
+  },
+  gate: () => {
+    tone({ freq: 220, type: 'sine', duration: 0.5, gain: 0.09 });
+    tone({ freq: 330, type: 'sine', start: 0.12, duration: 0.6, gain: 0.07 });
+    tone({ freq: 165, type: 'triangle', start: 0.05, duration: 0.7, gain: 0.05 });
+  },
+  chest: () => {
+    [NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C5 * 2].forEach((freq, index) =>
+      tone({ freq, type: 'triangle', start: index * 0.08, duration: 0.24, gain: 0.12 })
+    );
+  },
 };
 
 export function playSound(name) {

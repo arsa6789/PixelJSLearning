@@ -15,10 +15,22 @@ import {
   startMission,
   completeMission,
   defeatBoss,
+  isMonsterDefeated,
+  defeatMonster as recordMonsterDefeat,
+  getDungeonRecord,
+  visitDungeon,
+  solveDungeonRune,
+  claimDungeonChest,
   levelFromXP,
   updateSettings,
 } from '../core/state.js';
 import { CHALLENGE_MAP } from '../../data/challenges.js';
+import {
+  MONSTER_TYPES,
+  DUNGEON_ROOM,
+  dungeonForWorld,
+  roamersForWorld,
+} from '../../data/dungeons.js';
 import { lessonsForWorld } from '../../data/lessons.js';
 import { NPC_NAMES } from '../core/config.js';
 import { openChallengeModal } from '../components/challenge-player.js';
@@ -36,6 +48,12 @@ const SHARD_TOTAL = 3;
 const MOVE_SPEED = 180;
 const SPRITE_W = 48;
 const SPRITE_H = 60;
+const MAX_HEARTS = 5;
+const ATTACK_COOLDOWN = 0.36;
+const ATTACK_ACTIVE = 0.18;
+const ATTACK_RANGE = 58;
+const HURT_INVULN = 1.15;
+const DUNGEON_ENTRANCE = '/assets/objects/dungeon-entrance.png';
 
 const NPC_ROLES = {
   professor: 'Keeper of first lines',
@@ -279,6 +297,9 @@ let currentWorld = null;
 let layout = null;
 let hero = null;
 let worldImage = null;
+let dungeonImage = null;
+let monsters = [];
+let scene = { mode: 'overworld', dungeon: null, gateOpen: false, chestOpened: false, returnPosition: null };
 let particles = [];
 let time = 0;
 let lastFrame = performance.now();
@@ -417,6 +438,8 @@ function buildLayout(world) {
     ...prop,
     src: `/assets/objects/${prop.key}.png`,
   }));
+  const dungeon = dungeonForWorld(world.id);
+  const entrance = dungeon ? (authored.entrance || dungeon.entrance) : null;
 
   return {
     bounds,
@@ -432,6 +455,8 @@ function buildLayout(world) {
     solids: (authored.solids || []).map((rect) => ({ ...rect })),
     props,
     portal: '/assets/objects/portal.png',
+    dungeonEntrance: entrance ? { x: entrance.x, y: entrance.y, dungeon } : null,
+    roamers: roamersForWorld(world.id),
   };
 }
 
@@ -439,17 +464,18 @@ function makeParticles() {
   particles = [];
   if (!currentWorld) return;
   const biome = BIOMES[currentWorld.biome] || BIOMES.village;
-  const count = animationsOn() ? 26 : 12;
+  const inDungeon = scene.mode === 'dungeon';
+  const count = animationsOn() ? (inDungeon ? 20 : 26) : 12;
   for (let i = 0; i < count; i++) {
     particles.push({
-      x: 40 + Math.random() * 1200,
-      y: 440 + Math.random() * 240,
-      vx: (Math.random() - 0.5) * 7,
-      vy: -4 - Math.random() * 10,
+      x: 70 + Math.random() * 1140,
+      y: inDungeon ? 160 + Math.random() * 500 : 440 + Math.random() * 240,
+      vx: (Math.random() - 0.5) * (inDungeon ? 3 : 7),
+      vy: inDungeon ? -2 - Math.random() * 5 : -4 - Math.random() * 10,
       size: 0.8 + Math.random() * 1.8,
       alpha: 0.16 + Math.random() * 0.34,
       phase: Math.random() * Math.PI * 2,
-      color: i % 4 === 0 ? '#ffffff' : biome.mote,
+      color: inDungeon ? (i % 5 === 0 ? '#ffd36b' : '#8fd3ff') : (i % 4 === 0 ? '#ffffff' : biome.mote),
     });
   }
 }
@@ -476,7 +502,7 @@ function pointIsWalkable(x, y) {
   const foot = { x: x - 12, y: y - 10, w: 24, h: 10 };
   const blockers = [...layout.solids];
   for (const npc of layout.npcs) blockers.push({ x: npc.x - 13, y: npc.y - 8, w: 26, h: 10 });
-  blockers.push({ x: layout.boss.x - 26, y: layout.boss.y - 14, w: 52, h: 18 });
+  if (layout.boss) blockers.push({ x: layout.boss.x - 26, y: layout.boss.y - 14, w: 52, h: 18 });
   return !blockers.some((rect) => rectOverlap(foot, rect));
 }
 
@@ -490,25 +516,31 @@ async function loadWorld(worldId, { initial = false } = {}) {
 
   const token = ++loadToken;
   const previousWorld = currentWorld;
-  if (previousWorld && hero && previousWorld.id !== world.id) {
+  if (previousWorld && hero && previousWorld.id !== world.id && scene.mode === 'overworld') {
     setPosition(previousWorld.id, { x: Math.round(hero.x), y: Math.round(hero.y), facing: hero.facing });
   }
 
   showLoading(true);
   const probeLayout = buildLayout(world);
+  const monsterTypes = [...new Set(probeLayout.roamers.map((monster) => monster.type))];
   const assetList = [
     world.art,
     '/assets/characters/hero-sheet.png',
     probeLayout.portal,
+    DUNGEON_ENTRANCE,
+    ...monsterTypes.map((type) => `/assets/characters/monster-${type}.png`),
     ...probeLayout.npcs.map((npc) => npc.sprite),
     ...probeLayout.props.map((prop) => prop.src),
   ];
   await Promise.allSettled([...new Set(assetList)].map(loadAsset));
   if (token !== loadToken) return;
 
+  scene = { mode: 'overworld', dungeon: null, gateOpen: false, chestOpened: false, returnPosition: null };
+  dungeonImage = null;
   currentWorld = world;
   layout = probeLayout;
   worldImage = imageFor(world.art);
+  spawnMonsters(layout.roamers, 'overworld');
 
   const saved = initial ? savedSpawnFor(world, getState().position) : null;
   const spawn = saved || {
@@ -522,7 +554,14 @@ async function loadWorld(worldId, { initial = false } = {}) {
     y: spawn.y,
     facing: spawn.facing || 'down',
     frame: 0,
+    hp: MAX_HEARTS,
+    maxHp: MAX_HEARTS,
+    invuln: 0,
+    attackTime: 0,
+    attackCooldown: 0,
+    hurtFlash: 0,
   };
+  makeRoomAroundHero();
   lastSaved = { x: hero.x, y: hero.y };
   walkPhase = 0;
   shake = 0;
@@ -551,24 +590,89 @@ async function loadWorld(worldId, { initial = false } = {}) {
 }
 
 /* ---------------------------------------------------------------- HUD */
+function renderHearts() {
+  const el = $('[data-hud-hearts]');
+  if (!el || !hero) return;
+  el.innerHTML = Array.from({ length: MAX_HEARTS }, (_, index) => `
+    <span class="game-heart ${index < hero.hp ? 'is-full' : 'is-empty'}" aria-hidden="true">${icon('heart')}</span>
+  `).join('');
+  el.setAttribute('aria-label', `Health: ${hero.hp} of ${MAX_HEARTS} hearts`);
+  el.classList.toggle('is-low', hero.hp <= 1);
+}
+
 function renderHUD() {
   if (!currentWorld) return;
   const state = getState();
   const level = levelFromXP(state.xp || 0);
+  const setText = (selector, value) => {
+    const node = $(selector);
+    if (node) node.textContent = value;
+  };
+
+  setText('[data-hud-xp]', String(state.xp || 0));
+  setText('[data-hud-coins]', String(state.coins || 0));
+
+  const soundOn = state.settings.sound;
+  soundButton.setAttribute('aria-pressed', String(Boolean(soundOn)));
+  soundButton.innerHTML = icon(soundOn ? 'volume' : 'volume-x');
+  soundButton.setAttribute('aria-label', soundOn ? 'Turn sound effects off' : 'Turn sound effects on');
+  renderHearts();
+
+  if (scene.mode === 'dungeon' && scene.dungeon) {
+    const dungeon = scene.dungeon;
+    const record = getDungeonRecord(currentWorld.id);
+    const remaining = dungeonMonstersRemaining();
+    const runeSolved = Boolean(scene.gateOpen);
+    const cleared = Boolean(record.chestOpenedAt);
+
+    setText('[data-hud-world]', `Dungeon · ${dungeon.name}`);
+    setText('[data-hud-chapter]', `Delve · Level ${level.level} ${level.title}`);
+    setText('[data-hud-shards]', `${remaining} foe${remaining === 1 ? '' : 's'}`);
+    setText('[data-tracker-progress]', cleared ? 'Cleared' : runeSolved ? 'Vault' : `${remaining} foes`);
+
+    trackerBody.innerHTML = `
+      <div class="quest-row ${remaining === 0 ? 'quest-row--done' : 'quest-row--active'}">
+        <span class="dot">${remaining === 0 ? icon('check') : ''}</span>
+        <span>Quiet the chamber<br><span style="font-size:.66rem;opacity:.8">${remaining === 0 ? 'Every creature is still' : `${remaining} still stirring`}</span></span>
+      </div>
+      <div class="quest-row ${runeSolved ? 'quest-row--done' : remaining === 0 ? 'quest-row--active' : 'quest-row--locked'}">
+        <span class="dot">${runeSolved ? icon('check') : ''}</span>
+        <span>Answer the rune gate<br><span style="font-size:.66rem;opacity:.8">${runeSolved ? 'Open' : remaining === 0 ? 'Ready for your code' : 'The dungeon must be quiet'}</span></span>
+      </div>
+      <div class="quest-row ${cleared ? 'quest-row--done' : runeSolved ? 'quest-row--active' : 'quest-row--locked'}">
+        <span class="dot">${cleared ? icon('check') : ''}</span>
+        <span>Open the vault<br><span style="font-size:.66rem;opacity:.8">${cleared ? 'Relic claimed' : runeSolved ? 'The chest is waiting' : 'Sealed behind the rune'}</span></span>
+      </div>
+      <div class="game-shard-row">
+        ${icon('flame')}
+        <span>Delve progress</span>
+        <strong style="margin-left:auto;color:#ffe4a1">${cleared ? '100%' : runeSolved ? '66%' : remaining === 0 ? '33%' : '0%'}</strong>
+      </div>
+      <div style="display:flex;gap:.35rem;margin-top:.45rem">
+        <button type="button" class="tracker-open" data-dungeon-leave style="margin-top:0">${icon('compass')} Leave dungeon</button>
+      </div>
+    `;
+    tracker.setAttribute('aria-label', `Dungeon log for ${dungeon.name}. ${remaining} creatures remain. ${runeSolved ? 'Rune solved.' : 'Rune sealed.'}`);
+    renderTrackerState();
+    return;
+  }
+
   const progress = getWorldProgress(currentWorld.id);
   const collected = shardsFor().length;
   const missionsDone = (currentWorld.missions || []).filter((mission) => isMissionDone(currentWorld.id, mission.id)).length;
   const total = (currentWorld.missions || []).length;
   const bossDone = bossDefeated();
+  const dungeon = dungeonForWorld(currentWorld.id);
+  const dungeonRecord = getDungeonRecord(currentWorld.id);
+  const roamers = layout?.roamers || [];
+  const monstersTotal = roamers.length;
+  const roamerIds = new Set(roamers.map((_, index) => `${currentWorld.id}-m${index + 1}`));
+  const monstersQuieted = Object.entries(state.worlds?.[currentWorld.id]?.monsters || {})
+    .filter(([id, record]) => roamerIds.has(id) && record.defeatedAt)
+    .length;
 
-  const setText = (selector, value) => {
-    const node = $(selector);
-    if (node) node.textContent = value;
-  };
   setText('[data-hud-world]', currentWorld.name);
   setText('[data-hud-chapter]', `Chapter ${currentWorld.number} of ${WORLDS.length} · Level ${level.level} ${level.title}`);
-  setText('[data-hud-xp]', String(state.xp || 0));
-  setText('[data-hud-coins]', String(state.coins || 0));
   setText('[data-hud-shards]', `${collected}/${SHARD_TOTAL}`);
   setText('[data-tracker-progress]', bossDone ? 'Cleared' : `${missionsDone}/${total}`);
 
@@ -589,24 +693,32 @@ function renderHUD() {
     </button>
   `;
 
+  const dungeonRow = dungeon ? `
+    <button type="button" class="quest-row quest-row--button ${dungeonRecord.clearedAt ? 'quest-row--done' : dungeonRecord.runeSolvedAt ? 'quest-row--active' : ''}" data-dungeon-row title="Open the dungeon">
+      <span class="dot">${dungeonRecord.clearedAt ? icon('check') : icon('flame')}</span>
+      <span>Dungeon · ${escapeHTML(dungeon.name)}<br><span style="font-size:.66rem;opacity:.8">${dungeonRecord.clearedAt ? 'Cleared · relic claimed' : dungeonRecord.runeSolvedAt ? 'Rune solved · vault waiting' : dungeonRecord.visits ? 'Explored · rune sealed' : 'Unentered'}</span></span>
+    </button>
+  ` : '';
+
   trackerBody.innerHTML = `
     ${rows}
     ${bossRow}
+    ${dungeonRow}
     <div class="game-shard-row">
       ${icon('sparkle')}
       <span>Code shards found</span>
       <strong style="margin-left:auto;color:#bff4ff">${collected}/${SHARD_TOTAL}</strong>
+    </div>
+    <div class="game-shard-row" style="border-top:0;padding-top:0;margin-top:0">
+      ${icon('sword')}
+      <span>Monsters quieted</span>
+      <strong style="margin-left:auto;color:#ffd0b8">${monstersQuieted}/${monstersTotal}</strong>
     </div>
     <div style="display:flex;gap:.35rem;margin-top:.45rem">
       <button type="button" class="tracker-open" data-open-missions style="margin-top:0">${icon('flag')} Missions</button>
       <button type="button" class="tracker-open" data-open-lessons style="margin-top:0">${icon('book')} Lessons</button>
     </div>
   `;
-
-  const soundOn = state.settings.sound;
-  soundButton.setAttribute('aria-pressed', String(Boolean(soundOn)));
-  soundButton.innerHTML = icon(soundOn ? 'volume' : 'volume-x');
-  soundButton.setAttribute('aria-label', soundOn ? 'Turn sound effects off' : 'Turn sound effects on');
 
   tracker.setAttribute('aria-label', `Quest log. ${progress.percent}% of ${currentWorld.name} complete.`);
   renderTrackerState();
@@ -669,6 +781,13 @@ document.addEventListener('keydown', (event) => {
 
   if ([' ', 'Enter'].includes(event.key) && controlFocused) return;
 
+  if (event.key === 'f' || event.key === 'F' || event.key === 'j' || event.key === 'J') {
+    event.preventDefault();
+    unlockAudio();
+    attack();
+    return;
+  }
+
   if (event.key === 'e' || event.key === 'E' || event.key === ' ' || event.key === 'Enter') {
     event.preventDefault();
     interact();
@@ -708,6 +827,10 @@ window.addEventListener('pointerup', () => {
 }, { passive: true });
 
 $('[data-action]')?.addEventListener('click', () => interact());
+$('[data-attack]')?.addEventListener('click', () => {
+  unlockAudio();
+  attack();
+});
 
 /* toolbar */
 $('[data-open-map]')?.addEventListener('click', openWorldMap);
@@ -755,6 +878,14 @@ trackerBody.addEventListener('click', (event) => {
   }
   if (event.target.closest('[data-open-lessons]')) {
     openLessonPicker();
+    return;
+  }
+  if (event.target.closest('[data-dungeon-row]')) {
+    openDungeonPrompt(dungeonForWorld(currentWorld.id));
+    return;
+  }
+  if (event.target.closest('[data-dungeon-leave]')) {
+    openDungeonExit();
   }
 });
 
@@ -979,6 +1110,170 @@ function talkTo(npc) {
     choices,
   });
   playSound('open');
+}
+
+/* ---------------------------------------------------------------- dungeon flows */
+function openDungeonPrompt(dungeon) {
+  if (!dungeon) return;
+  const record = getDungeonRecord(currentWorld.id);
+  const cleared = Boolean(record.clearedAt);
+  const lines = [
+    dungeon.lore,
+    cleared
+      ? 'You have already opened this vault. The relic is safe, and the rune no longer bars the way.'
+      : `${dungeon.monsters.length} creatures guard the lower chamber. Quiet them, answer the rune gate, and the vault is yours.`,
+  ];
+  startDialogue({
+    speaker: dungeon.name,
+    role: cleared ? 'Cleared delve' : 'Dungeon delve',
+    sprite: 'guardian',
+    lines,
+    choices: [
+      {
+        label: cleared ? 'Delve again' : 'Enter the dungeon',
+        icon: 'flame',
+        variant: 'btn--gold',
+        onSelect: () => setTimeout(() => enterDungeon(dungeon), 90),
+      },
+      ...(record.runeSolvedAt && !record.chestOpenedAt
+        ? [{ label: 'The rune is already solved', icon: 'sparkle', onSelect: () => setTimeout(() => enterDungeon(dungeon), 90) }]
+        : []),
+      { label: 'Not yet', icon: 'x', variant: 'btn--ghost', onSelect: () => {} },
+    ],
+  });
+  playSound('open');
+}
+
+function openRuneGate() {
+  if (scene.mode !== 'dungeon' || !scene.dungeon) return;
+  const dungeon = scene.dungeon;
+  if (scene.gateOpen) {
+    startDialogue({
+      speaker: dungeon.name,
+      role: 'Open rune gate',
+      sprite: 'guardian',
+      lines: ['The rune glows steadily now. Whatever the vault holds is yours to claim.'],
+      choices: [
+        { label: 'Open the vault', icon: 'chest', variant: 'btn--gold', onSelect: () => openDungeonChest() },
+        { label: 'Keep exploring', icon: 'compass', variant: 'btn--ghost', onSelect: () => {} },
+      ],
+    });
+    return;
+  }
+
+  const remaining = dungeonMonstersRemaining();
+  if (remaining > 0) {
+    startDialogue({
+      speaker: dungeon.name,
+      role: 'Sealed rune gate',
+      sprite: 'guardian',
+      lines: [
+        'The rune gate is warm, but it will not listen while the dungeon is restless.',
+        `${remaining} creature${remaining === 1 ? '' : 's'} still guard the chamber. Quiet them all, then return.`,
+      ],
+      choices: [
+        { label: 'Back to the fight', icon: 'sword', variant: 'btn--gold', onSelect: () => {} },
+      ],
+    });
+    return;
+  }
+
+  clearInputs();
+  closeDialogue(true);
+  let modal = null;
+  openChallengeModal({
+    challenge: dungeon.rune,
+    onComplete: () => {
+      const result = solveDungeonRune(currentWorld.id, dungeon.id);
+      scene.gateOpen = true;
+      renderHUD();
+      playSound('bell');
+      pulseFlash();
+      toast({
+        type: 'reward',
+        title: 'Rune solved!',
+        text: result.firstTime ? 'The gate grinds open. The vault is just beyond.' : 'The gate remembers your code and opens again.',
+        iconName: 'sparkle',
+        duration: 4400,
+      });
+      announce('Dungeon rune solved. The vault is open.');
+      setTimeout(() => modal?.close(), result.firstTime ? 1500 : 800);
+    },
+    onClose: () => {
+      renderHUD();
+    },
+  }).then((instance) => { modal = instance; });
+}
+
+function openDungeonChest() {
+  if (scene.mode !== 'dungeon' || !scene.dungeon) return;
+  const dungeon = scene.dungeon;
+  if (!scene.gateOpen) {
+    toast({ type: 'info', title: 'The vault is sealed', text: 'Solve the rune gate first.', iconName: 'lock', duration: 2600 });
+    return;
+  }
+  if (scene.chestOpened) {
+    toast({ type: 'info', title: 'The vault is empty', text: 'You have already claimed this relic.', iconName: 'chest', duration: 2400 });
+    return;
+  }
+  const result = claimDungeonChest(currentWorld.id, {
+    dungeonId: dungeon.id,
+    name: dungeon.name,
+    xp: dungeon.reward?.xp || 70,
+    coins: dungeon.reward?.coins || 35,
+    relic: dungeon.relic,
+  });
+  scene.chestOpened = true;
+  renderHUD();
+  if (!result.firstTime) return;
+
+  playSound('chest');
+  confetti({ count: 70, colors: ['#ffc857', '#8fd3ff', '#e8614c', '#d7a8ff'] });
+  pulseFlash();
+  announce(`Vault opened. ${dungeon.relic?.name || 'Relic'} claimed.`);
+  showModal({
+    title: 'Vault opened!',
+    subtitle: dungeon.name,
+    size: 'wide',
+    content: `
+      <div class="victory-content">
+        <span class="tag tag--gold">${icon('chest')} Dungeon cleared</span>
+        ${spriteHTML('hero', { scale: 2 })}
+        <h2>${escapeHTML(dungeon.relic?.name || 'Dungeon relic')}</h2>
+        <p>${escapeHTML(dungeon.lore)}</p>
+        <div class="victory-badges">
+          <span class="tag tag--green">${icon('check')} Rune solved</span>
+          <span class="tag tag--teal">${icon('zap')} +${dungeon.reward?.xp || 70} XP</span>
+          <span class="tag tag--gold">${icon('coin')} +${dungeon.reward?.coins || 35} coins</span>
+        </div>
+      </div>
+    `,
+    actions: [
+      { label: 'Leave the dungeon', variant: 'btn--primary', icon: 'compass', onClick: () => setTimeout(() => leaveDungeon(), 120) },
+      { label: 'Keep exploring', variant: 'btn--outline', close: true },
+    ],
+  });
+  toast({
+    type: 'reward',
+    title: `${dungeon.relic?.name || 'Relic'} claimed`,
+    text: `+${dungeon.reward?.xp || 70} XP · +${dungeon.reward?.coins || 35} coins`,
+    iconName: 'chest',
+    duration: 4200,
+  });
+}
+
+function openDungeonExit() {
+  if (scene.mode !== 'dungeon') return;
+  startDialogue({
+    speaker: 'Dungeon stairs',
+    role: 'Way out',
+    sprite: 'guide',
+    lines: ['The steps climb back toward daylight. Your progress in the dungeon is saved the moment you earn it.'],
+    choices: [
+      { label: 'Climb out', icon: 'compass', variant: 'btn--gold', onSelect: () => setTimeout(() => leaveDungeon(), 80) },
+      { label: 'Stay a little longer', icon: 'sword', variant: 'btn--ghost', onSelect: () => {} },
+    ],
+  });
 }
 
 function openMissionBoard(focusId = null) {
@@ -1304,6 +1599,8 @@ function openWorldMap() {
     const progress = getWorldProgress(world.id);
     const cleared = Boolean(getState().worlds?.[world.id]?.bossDefeated);
     const requirement = getUnlockRequirement(world.id);
+    const dungeon = dungeonForWorld(world.id);
+    const dungeonRecord = getDungeonRecord(world.id);
     return `
       <button type="button" class="travel-card ${current ? 'is-current' : ''}" data-travel="${escapeHTML(world.id)}" ${!unlocked || current ? 'disabled' : ''}>
         <img src="${escapeHTML(world.art)}" alt="" loading="lazy" width="74" height="80">
@@ -1313,6 +1610,7 @@ function openWorldMap() {
           <span class="travel-card__meta">
             ${current ? `<span class="tag tag--gold">${icon('compass')} You are here</span>` : !unlocked ? `<span class="tag tag--ink">${icon('lock')} Sealed</span>` : cleared ? `<span class="tag tag--green">${icon('check')} Cleared</span>` : `<span class="tag tag--teal">${icon('map')} ${progress.percent}%</span>`}
             ${unlocked ? `<span class="tag tag--ink">${icon('sparkle')} ${progress.collected}/${SHARD_TOTAL}</span>` : `<span class="tag tag--coral">${icon('sword')} ${escapeHTML(requirement?.world?.boss?.name || 'Boss')}</span>`}
+            ${dungeon ? `<span class="tag ${dungeonRecord.clearedAt ? 'tag--green' : 'tag--ink'}">${icon(dungeonRecord.clearedAt ? 'check' : 'flame')} ${dungeonRecord.clearedAt ? 'Vault cleared' : 'Dungeon'}</span>` : ''}
           </span>
         </span>
       </button>
@@ -1407,16 +1705,18 @@ function openHelp() {
       <div class="control-grid">
         <div class="control-line"><span>Walk</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
         <div class="control-line"><span>Talk / interact</span><span><kbd>E</kbd> / <kbd>Space</kbd></span></div>
+        <div class="control-line"><span>Attack</span><span><kbd>F</kbd> / <kbd>J</kbd></span></div>
         <div class="control-line"><span>Advance dialogue</span><span><kbd>E</kbd> / <kbd>Space</kbd> / <kbd>Enter</kbd></span></div>
         <div class="control-line"><span>Pause</span><span><kbd>Esc</kbd> or menu</span></div>
-        <div class="control-line"><span>Touch</span><span>Use the pad + ACT</span></div>
-        <div class="control-line"><span>Read the trail</span><span>Follow gold <strong>!</strong> marks</span></div>
+        <div class="control-line"><span>Touch</span><span>Pad + ACT + ATK</span></div>
       </div>
       <ul class="game-tip-list">
         <li>${icon('sparkle')}<span>Walk over a floating <strong>code shard</strong> to collect it. Three are hidden in every world.</span></li>
         <li>${icon('flag')}<span>Talk to anyone with a gold <strong>!</strong> to pick up a mission. Missions are real coding challenges.</span></li>
-        <li>${icon('sword')}<span>Finish every mission in a world to break the seals on the <strong>boss gate</strong> at the east edge.</span></li>
-        <li>${icon('save')}<span>Your position, XP, coins and progress save automatically in this browser.</span></li>
+        <li>${icon('sword')}<span>Roaming monsters guard the roads. Press <strong>F</strong> to swing; each one you quiet stays quiet.</span></li>
+        <li>${icon('flame')}<span>Stone stairs lead to a <strong>dungeon</strong> in every world. Clear its creatures, answer the rune gate with code, then open the vault.</span></li>
+        <li>${icon('shield')}<span>You have five hearts. Getting hit knocks you back and briefly makes you invulnerable; blacking out only returns you to the path.</span></li>
+        <li>${icon('save')}<span>Monster defeats, dungeon runes and vault relics save automatically in this browser.</span></li>
         <li>${icon('accessibility')}<span>Keyboard only? Every control is reachable with Tab, and modals return focus when closed.</span></li>
       </ul>
     `,
@@ -1500,10 +1800,28 @@ function collides(x, y) {
   if (x < b.left + 14 || x > b.right - 14 || y > b.bottom || y < b.top + 6) return true;
   const foot = { x: x - 12, y: y - 10, w: 24, h: 10 };
   if (layout.solids.some((rect) => rectOverlap(foot, rect))) return true;
+
+  if (scene.mode === 'dungeon') {
+    if (layout.chest && rectOverlap(foot, { x: layout.chest.x - 26, y: layout.chest.y - 20, w: 52, h: 22 })) return true;
+    if (!scene.gateOpen && layout.gate && rectOverlap(foot, {
+      x: layout.gate.x - layout.gate.w / 2,
+      y: layout.gate.y - 34,
+      w: layout.gate.w,
+      h: 52,
+    })) return true;
+    return false;
+  }
+
+  if (layout.dungeonEntrance && rectOverlap(foot, {
+    x: layout.dungeonEntrance.x - 30,
+    y: layout.dungeonEntrance.y - 12,
+    w: 60,
+    h: 18,
+  })) return true;
   for (const npc of layout.npcs) {
     if (rectOverlap(foot, { x: npc.x - 13, y: npc.y - 8, w: 26, h: 10 })) return true;
   }
-  if (rectOverlap(foot, { x: layout.boss.x - 26, y: layout.boss.y - 14, w: 52, h: 18 })) return true;
+  if (layout.boss && rectOverlap(foot, { x: layout.boss.x - 26, y: layout.boss.y - 14, w: 52, h: 18 })) return true;
   return false;
 }
 
@@ -1516,10 +1834,457 @@ function tryMove(dx, dy) {
   if (!collides(hero.x, nextY)) hero.y = nextY;
 }
 
+/* ---------------------------------------------------------------- monsters */
+function findOpenSpot(x, y) {
+  const b = layout.bounds;
+  if (!collides(x, y)) return { x, y };
+  for (let radius = 26; radius <= 280; radius += 26) {
+    for (let step = 0; step < 12; step += 1) {
+      const angle = (step / 12) * Math.PI * 2;
+      const nx = clamp(x + Math.cos(angle) * radius, b.left + 22, b.right - 22);
+      const ny = clamp(y + Math.sin(angle) * radius, b.top + 24, b.bottom - 6);
+      if (!collides(nx, ny)) return { x: nx, y: ny };
+    }
+  }
+  return { x: layout.start.x, y: layout.start.y };
+}
+
+function spawnMonsters(defs, mode) {
+  monsters = [];
+  if (!layout || !currentWorld) return;
+  (defs || []).forEach((def, index) => {
+    const type = MONSTER_TYPES[def.type] ? def.type : 'slime';
+    const meta = MONSTER_TYPES[type];
+    const id = mode === 'dungeon'
+      ? `${scene.dungeon?.id || 'dungeon'}-m${index + 1}`
+      : `${currentWorld.id}-m${index + 1}`;
+    if (isMonsterDefeated(currentWorld.id, id)) return;
+    const spot = findOpenSpot(def.x, def.y);
+    monsters.push({
+      id,
+      type,
+      meta,
+      x: spot.x,
+      y: spot.y,
+      home: { x: spot.x, y: spot.y },
+      hp: meta.hp,
+      maxHp: meta.hp,
+      facing: 'down',
+      state: 'idle',
+      phase: index * 1.7,
+      wanderTimer: 0.4 + index * 0.3,
+      wanderDir: null,
+      attackCooldown: 0.5,
+      hitFlash: 0,
+      defeated: false,
+      deathTimer: 0,
+    });
+  });
+}
+
+function moveMonster(monster, dx, dy) {
+  const nx = monster.x + dx;
+  if (!collides(nx, monster.y)) monster.x = nx;
+  const ny = monster.y + dy;
+  if (!collides(monster.x, ny)) monster.y = ny;
+}
+
+function dungeonMonstersRemaining() {
+  return monsters.filter((monster) => !monster.defeated).length;
+}
+
+/* Never drop the hero on top of a lurking monster after a save load, a
+   blackout or a dungeon exit. Nearby monsters are politely resettled. */
+function makeRoomAroundHero(distance = 68) {
+  if (!hero) return;
+  monsters.forEach((monster) => {
+    if (monster.defeated) return;
+    const dx = monster.x - hero.x;
+    const dy = monster.y - hero.y;
+    const gap = Math.hypot(dx, dy);
+    if (gap >= distance) return;
+    const angle = gap > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+    const spot = findOpenSpot(hero.x + Math.cos(angle) * distance, hero.y + Math.sin(angle) * distance);
+    monster.x = spot.x;
+    monster.y = spot.y;
+    monster.home = { ...spot };
+    monster.attackCooldown = Math.max(monster.attackCooldown, 1.4);
+  });
+}
+
+function updateMonsters(dt) {
+  if (!hero || !layout) return;
+  const paused = movementBlocked();
+  for (let index = 0; index < monsters.length; index += 1) {
+    const monster = monsters[index];
+    if (monster.defeated) {
+      monster.deathTimer = Math.max(0, monster.deathTimer - dt);
+      continue;
+    }
+    monster.hitFlash = Math.max(0, monster.hitFlash - dt);
+    monster.attackCooldown = Math.max(0, monster.attackCooldown - dt);
+    if (paused) continue;
+
+    const dx = hero.x - monster.x;
+    const dy = hero.y - monster.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const aggro = monster.meta.aggro * (scene.mode === 'dungeon' ? 1.2 : 1);
+    const chasing = distance < aggro;
+    monster.state = chasing ? 'chase' : 'idle';
+    monster.phase += dt * (chasing ? 7 : 3);
+
+    let vx = 0;
+    let vy = 0;
+    if (chasing && distance > 28) {
+      vx = dx / distance;
+      vy = dy / distance;
+    } else if (!chasing) {
+      monster.wanderTimer -= dt;
+      if (monster.wanderTimer <= 0) {
+        monster.wanderTimer = 1.1 + Math.random() * 2.1;
+        const angle = Math.random() * Math.PI * 2;
+        monster.wanderDir = { x: Math.cos(angle), y: Math.sin(angle) };
+      }
+      const homeDistance = Math.hypot(monster.x - monster.home.x, monster.y - monster.home.y);
+      if (homeDistance > 150) {
+        vx = (monster.home.x - monster.x) / homeDistance;
+        vy = (monster.home.y - monster.y) / homeDistance;
+      } else if (monster.wanderDir) {
+        vx = monster.wanderDir.x * 0.5;
+        vy = monster.wanderDir.y * 0.5;
+      }
+    }
+
+    if (vx || vy) {
+      const speed = monster.meta.speed * (chasing ? 1 : 0.34);
+      moveMonster(monster, vx * speed * dt, vy * speed * dt);
+      monster.facing = Math.abs(vx) > Math.abs(vy)
+        ? (vx > 0 ? 'right' : 'left')
+        : (vy > 0 ? 'down' : 'up');
+    }
+
+    if (distance < 38 && monster.attackCooldown <= 0) {
+      monster.attackCooldown = 1.05;
+      damageHero(1, monster);
+    }
+
+    for (let other = index + 1; other < monsters.length; other += 1) {
+      const neighbour = monsters[other];
+      if (neighbour.defeated) continue;
+      const ox = neighbour.x - monster.x;
+      const oy = neighbour.y - monster.y;
+      const overlap = Math.hypot(ox, oy);
+      if (overlap > 0.001 && overlap < 30) {
+        const push = (30 - overlap) / 2;
+        monster.x -= (ox / overlap) * push;
+        monster.y -= (oy / overlap) * push;
+        neighbour.x += (ox / overlap) * push;
+        neighbour.y += (oy / overlap) * push;
+      }
+    }
+  }
+}
+
+function attack() {
+  if (!hero || movementBlocked() || hero.attackCooldown > 0) return;
+  hero.attackCooldown = ATTACK_COOLDOWN;
+  hero.attackTime = ATTACK_ACTIVE;
+  playSound('swing');
+  const directions = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const [dx, dy] = directions[hero.facing] || directions.down;
+  const attackX = hero.x + dx * 28;
+  const attackY = hero.y + dy * 24;
+  monsters.forEach((monster) => {
+    if (monster.defeated) return;
+    if (Math.hypot(monster.x - attackX, monster.y - attackY) < ATTACK_RANGE) {
+      damageMonster(monster, 1, dx, dy);
+    }
+  });
+}
+
+function damageMonster(monster, amount, dx, dy) {
+  monster.hp = Math.max(0, monster.hp - amount);
+  monster.hitFlash = 0.22;
+  monster.state = 'chase';
+  moveMonster(monster, dx * 18, dy * 18);
+  shakeTime = Math.max(shakeTime, 0.12);
+  shake = Math.max(shake, 2.2);
+  playSound('hit');
+  if (monster.hp > 0) return;
+
+  monster.defeated = true;
+  monster.deathTimer = 0.7;
+  const result = recordMonsterDefeat(currentWorld.id, monster.id, {
+    name: monster.meta.name,
+    type: monster.type,
+    xp: monster.meta.xp,
+    coins: monster.meta.coins,
+  });
+  playSound('monsterDown');
+  if (result.firstTime) {
+    toast({
+      type: 'reward',
+      title: `${monster.meta.name} quieted`,
+      text: `+${monster.meta.xp} XP · +${monster.meta.coins} coins`,
+      iconName: 'sword',
+      duration: 2600,
+    });
+  }
+  renderHUD();
+  if (scene.mode === 'dungeon' && dungeonMonstersRemaining() === 0) {
+    setTimeout(() => {
+      if (scene.mode !== 'dungeon') return;
+      toast({ type: 'info', title: 'The dungeon falls quiet', text: 'The rune gate is listening now. Step up and answer it.', iconName: 'sparkle', duration: 4200 });
+      playSound('bell');
+    }, 700);
+  }
+}
+
+function damageHero(amount, source) {
+  if (!hero || hero.invuln > 0 || hero.hp <= 0) return;
+  hero.hp = Math.max(0, hero.hp - amount);
+  hero.invuln = HURT_INVULN;
+  hero.hurtFlash = 0.35;
+  const dx = hero.x - source.x;
+  const dy = hero.y - source.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  tryMove((dx / distance) * 28, (dy / distance) * 28);
+  shakeTime = Math.max(shakeTime, 0.32);
+  shake = Math.max(shake, 6);
+  hurtScreen();
+  playSound('hurt');
+  renderHUD();
+  announce(`Ouch! ${hero.hp} of ${MAX_HEARTS} hearts left.`);
+}
+
+function heroDown() {
+  if (!hero) return;
+  hero.hp = MAX_HEARTS;
+  hero.invuln = 2.2;
+  hero.attackCooldown = 0;
+  hero.attackTime = 0;
+  const spawn = scene.mode === 'dungeon' ? DUNGEON_ROOM.start : layout.start;
+  const spot = findOpenSpot(spawn.x, spawn.y);
+  hero.x = spot.x;
+  hero.y = spot.y;
+  hero.facing = 'down';
+  monsters.forEach((monster) => {
+    if (monster.defeated) return;
+    monster.hp = monster.maxHp;
+    monster.x = monster.home.x;
+    monster.y = monster.home.y;
+    monster.state = 'idle';
+    monster.attackCooldown = 1;
+  });
+  makeRoomAroundHero();
+  updateCamera(0, true);
+  renderHUD();
+  playSound('error');
+  toast({
+    type: 'error',
+    title: 'You black out…',
+    text: scene.mode === 'dungeon'
+      ? 'You wake at the dungeon entrance. Nothing you earned is lost.'
+      : 'A kind villager drags you back to the path. Nothing you earned is lost.',
+    iconName: 'heart',
+    duration: 4800,
+  });
+}
+
+function updateCombat(dt) {
+  if (!hero) return;
+  hero.invuln = Math.max(0, hero.invuln - dt);
+  hero.attackCooldown = Math.max(0, hero.attackCooldown - dt);
+  hero.attackTime = Math.max(0, hero.attackTime - dt);
+  hero.hurtFlash = Math.max(0, hero.hurtFlash - dt);
+  if (hero.hp <= 0) heroDown();
+}
+
+/* ---------------------------------------------------------------- dungeon scenes */
+function buildDungeonLayout(dungeon) {
+  return {
+    bounds: { ...DUNGEON_ROOM.bounds },
+    start: { ...DUNGEON_ROOM.start },
+    npcs: [],
+    shards: [],
+    props: [],
+    boss: null,
+    portal: null,
+    solids: DUNGEON_ROOM.walls.map((wall) => ({ ...wall })),
+    gate: { ...DUNGEON_ROOM.gate },
+    chest: { ...DUNGEON_ROOM.chest },
+    exit: { ...DUNGEON_ROOM.exit },
+    roamers: [],
+    dungeon,
+  };
+}
+
+async function enterDungeon(dungeon) {
+  if (!dungeon || !currentWorld || scene.mode === 'dungeon') return;
+  const token = ++loadToken;
+  closeDialogue(true);
+  showLoading(true);
+  const returnPosition = { x: hero.x, y: hero.y, facing: hero.facing };
+  saveNow(true);
+  await Promise.allSettled([
+    loadAsset(dungeon.art),
+    loadAsset('/assets/objects/chest.png'),
+    loadAsset('/assets/objects/chest-open.png'),
+    loadAsset('/assets/objects/portal-teal.png'),
+    ...[...new Set(dungeon.monsters)].map((type) => loadAsset(`/assets/characters/monster-${type}.png`)),
+  ]);
+  if (token !== loadToken) return;
+
+  const record = getDungeonRecord(currentWorld.id);
+  scene = {
+    mode: 'dungeon',
+    dungeon,
+    gateOpen: Boolean(record.runeSolvedAt),
+    chestOpened: Boolean(record.chestOpenedAt),
+    returnPosition,
+  };
+  dungeonImage = imageFor(dungeon.art);
+  layout = buildDungeonLayout(dungeon);
+  visitDungeon(currentWorld.id, dungeon.id);
+  hero = {
+    x: DUNGEON_ROOM.start.x,
+    y: DUNGEON_ROOM.start.y,
+    facing: 'up',
+    frame: 0,
+    hp: MAX_HEARTS,
+    maxHp: MAX_HEARTS,
+    invuln: 1.2,
+    attackTime: 0,
+    attackCooldown: 0,
+    hurtFlash: 0,
+  };
+  spawnMonsters(dungeon.monsters.map((type, index) => ({
+    type,
+    ...DUNGEON_ROOM.monsterSpots[index % DUNGEON_ROOM.monsterSpots.length],
+  })), 'dungeon');
+  makeRoomAroundHero(90);
+  lastSaved = { x: hero.x, y: hero.y };
+  nearest = null;
+  promptKey = '';
+  promptEl.hidden = true;
+  walkPhase = 0;
+  document.title = `${dungeon.name} — JavaScript Adventure`;
+  makeParticles();
+  resize();
+  updateCamera(0, true);
+  renderHUD();
+  showLoading(false);
+  playSound('gate');
+  toast({
+    type: 'info',
+    title: dungeon.name,
+    text: record.clearedAt ? 'The vault is already open. The dungeon is quiet.' : 'Quiet the creatures, solve the rune gate, then open the vault.',
+    iconName: 'flame',
+    duration: 5200,
+  });
+  announce(`Entered ${dungeon.name}. ${dungeon.lore}`);
+}
+
+function leaveDungeon({ silent = false } = {}) {
+  if (scene.mode !== 'dungeon' || !currentWorld) return;
+  const dungeon = scene.dungeon;
+  const back = scene.returnPosition;
+  scene = { mode: 'overworld', dungeon: null, gateOpen: false, chestOpened: false, returnPosition: null };
+  dungeonImage = null;
+  layout = buildLayout(currentWorld);
+  spawnMonsters(layout.roamers, 'overworld');
+  const desired = back || layout.start;
+  const spot = findOpenSpot(desired.x, desired.y);
+  hero = {
+    x: spot.x,
+    y: spot.y,
+    facing: back?.facing || 'down',
+    frame: 0,
+    hp: MAX_HEARTS,
+    maxHp: MAX_HEARTS,
+    invuln: 1.6,
+    attackTime: 0,
+    attackCooldown: 0,
+    hurtFlash: 0,
+  };
+  makeRoomAroundHero();
+  lastSaved = { x: hero.x, y: hero.y };
+  nearest = null;
+  promptKey = '';
+  promptEl.hidden = true;
+  document.title = `${currentWorld.name} — JavaScript Adventure`;
+  makeParticles();
+  resize();
+  updateCamera(0, true);
+  renderHUD();
+  if (!silent) {
+    playSound('close');
+    toast({
+      type: 'info',
+      title: 'Back to the open road',
+      text: dungeon ? `${dungeon.name} lies behind you.` : 'The dungeon lies behind you.',
+      iconName: 'compass',
+      duration: 2800,
+    });
+  }
+  announce(`Returned to ${currentWorld.name}.`);
+}
+
 function findNearestInteractable() {
   if (!hero || !layout) return null;
   let best = null;
   let bestDistance = Infinity;
+
+  if (scene.mode === 'dungeon') {
+    if (layout.gate) {
+      const distance = Math.hypot(layout.gate.x - hero.x, layout.gate.y - hero.y);
+      if (distance < 132) {
+        const remaining = dungeonMonstersRemaining();
+        best = {
+          kind: 'rune-gate',
+          x: layout.gate.x,
+          y: layout.gate.y - 6,
+          key: `gate:${scene.gateOpen}:${remaining}`,
+          label: scene.gateOpen
+            ? 'Inspect the open rune gate'
+            : remaining > 0
+              ? `Rune gate · ${remaining} creature${remaining === 1 ? '' : 's'} still stir`
+              : 'Answer the rune gate',
+          distance,
+        };
+        bestDistance = distance;
+      }
+    }
+    if (layout.chest && scene.gateOpen) {
+      const distance = Math.hypot(layout.chest.x - hero.x, layout.chest.y - hero.y);
+      if (distance < 84 && distance < bestDistance) {
+        best = {
+          kind: 'dungeon-chest',
+          x: layout.chest.x,
+          y: layout.chest.y,
+          key: `chest:${scene.chestOpened}`,
+          label: scene.chestOpened ? 'The vault is empty' : 'Open the dungeon vault',
+          distance,
+        };
+        bestDistance = distance;
+      }
+    }
+    if (layout.exit) {
+      const distance = Math.hypot(layout.exit.x - hero.x, layout.exit.y - hero.y);
+      if (distance < 78 && distance < bestDistance) {
+        best = {
+          kind: 'dungeon-exit',
+          x: layout.exit.x,
+          y: layout.exit.y - 20,
+          key: 'dungeon-exit',
+          label: 'Leave the dungeon',
+          distance,
+        };
+      }
+    }
+    return best;
+  }
+
   for (const npc of layout.npcs) {
     const distance = Math.hypot(npc.x - hero.x, npc.y - hero.y);
     if (distance < 86 && distance < bestDistance) {
@@ -1527,15 +2292,33 @@ function findNearestInteractable() {
       best = { kind: 'npc', npc, x: npc.x, y: npc.y, key: `npc:${npc.id}`, label: `Talk to ${npc.shortName}` };
     }
   }
-  const bossDistance = Math.hypot(layout.boss.x - hero.x, layout.boss.y - hero.y);
-  if (bossDistance < 108 && bossDistance < bestDistance) {
-    best = {
-      kind: 'boss',
-      x: layout.boss.x,
-      y: layout.boss.y,
-      key: 'boss',
-      label: bossDefeated() ? 'Visit the quiet boss gate' : 'Inspect the boss gate',
-    };
+  if (layout.dungeonEntrance) {
+    const entrance = layout.dungeonEntrance;
+    const distance = Math.hypot(entrance.x - hero.x, entrance.y - hero.y);
+    if (distance < 110 && distance < bestDistance) {
+      const cleared = Boolean(getDungeonRecord(currentWorld.id).clearedAt);
+      bestDistance = distance;
+      best = {
+        kind: 'dungeon-entrance',
+        dungeon: entrance.dungeon,
+        x: entrance.x,
+        y: entrance.y,
+        key: `dungeon:${entrance.dungeon.id}`,
+        label: cleared ? `Revisit ${entrance.dungeon.name}` : `Enter ${entrance.dungeon.name}`,
+      };
+    }
+  }
+  if (layout.boss) {
+    const bossDistance = Math.hypot(layout.boss.x - hero.x, layout.boss.y - hero.y);
+    if (bossDistance < 108 && bossDistance < bestDistance) {
+      best = {
+        kind: 'boss',
+        x: layout.boss.x,
+        y: layout.boss.y,
+        key: 'boss',
+        label: bossDefeated() ? 'Visit the quiet boss gate' : 'Inspect the boss gate',
+      };
+    }
   }
   return best;
 }
@@ -1597,6 +2380,8 @@ function update(dt) {
   }
 
   updateCamera(dt);
+  updateMonsters(dt);
+  updateCombat(dt);
   updatePrompt();
   updateShards();
   updateParticles(dt);
@@ -1653,9 +2438,16 @@ function updateShards() {
 
 function pulseFlash() {
   if (!animationsOn()) return;
-  flashEl.classList.remove('is-active');
+  flashEl.classList.remove('is-active', 'is-hurt');
   void flashEl.offsetWidth;
   flashEl.classList.add('is-active');
+}
+
+function hurtScreen() {
+  if (!animationsOn()) return;
+  flashEl.classList.remove('is-active', 'is-hurt');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('is-active', 'is-hurt');
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -1689,27 +2481,70 @@ function drawFallbackBackground() {
 }
 
 function drawBackground() {
-  if (worldImage) {
+  const source = scene.mode === 'dungeon' ? dungeonImage : worldImage;
+  if (source) {
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(worldImage, -renderCam.x, -renderCam.y, worldScreenWidth(), worldScreenHeight());
+    ctx.drawImage(source, -renderCam.x, -renderCam.y, worldScreenWidth(), worldScreenHeight());
     ctx.imageSmoothingEnabled = false;
   } else {
     drawFallbackBackground();
   }
 
-  const biome = BIOMES[currentWorld?.biome] || BIOMES.village;
   const tint = ctx.createLinearGradient(0, 0, 0, view.h);
-  tint.addColorStop(0, 'rgba(20, 16, 34, 0.08)');
-  tint.addColorStop(0.55, 'rgba(20, 16, 34, 0.02)');
-  tint.addColorStop(1, 'rgba(12, 14, 22, 0.22)');
+  if (scene.mode === 'dungeon') {
+    tint.addColorStop(0, 'rgba(8, 6, 14, 0.55)');
+    tint.addColorStop(0.45, 'rgba(10, 8, 18, 0.12)');
+    tint.addColorStop(1, 'rgba(6, 5, 12, 0.55)');
+  } else {
+    tint.addColorStop(0, 'rgba(20, 16, 34, 0.08)');
+    tint.addColorStop(0.55, 'rgba(20, 16, 34, 0.02)');
+    tint.addColorStop(1, 'rgba(12, 14, 22, 0.22)');
+  }
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, view.w, view.h);
+
+  if (scene.mode === 'dungeon') {
+    drawDungeonAtmosphere();
+    return;
+  }
 
   /* soft biome-coloured haze at the horizon */
   const haze = ctx.createRadialGradient(view.w * 0.5, view.h * 0.7, 10, view.w * 0.5, view.h * 0.7, view.w * 0.7);
   haze.addColorStop(0, 'rgba(255,255,255,0.04)');
   haze.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, view.w, view.h);
+}
+
+function drawDungeonAtmosphere() {
+  const torches = [[330, 172], [640, 172], [950, 172]];
+  torches.forEach(([x, y], index) => {
+    const point = toScreen(x, y);
+    const flicker = animationsOn() ? 0.82 + Math.sin(time * 7 + index * 1.7) * 0.12 : 1;
+    const radius = 120 * view.scale * flicker;
+    const glow = ctx.createRadialGradient(point.x, point.y, 4, point.x, point.y, radius);
+    glow.addColorStop(0, 'rgba(255, 200, 87, 0.3)');
+    glow.addColorStop(0.45, 'rgba(255, 160, 70, 0.12)');
+    glow.addColorStop(1, 'rgba(255, 160, 70, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    const flameHeight = animationsOn() ? 9 + Math.sin(time * 9 + index) * 2 : 9;
+    ctx.fillStyle = '#ff9c3a';
+    ctx.beginPath();
+    ctx.ellipse(point.x, point.y - 6, 4.5 * view.scale, flameHeight * view.scale * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe08a';
+    ctx.beginPath();
+    ctx.ellipse(point.x, point.y - 7, 2.4 * view.scale, flameHeight * view.scale * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const vignette = ctx.createRadialGradient(view.w / 2, view.h * 0.45, view.w * 0.16, view.w / 2, view.h * 0.5, view.w * 0.72);
+  vignette.addColorStop(0, 'rgba(4, 3, 9, 0)');
+  vignette.addColorStop(1, 'rgba(4, 3, 9, 0.62)');
+  ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, view.w, view.h);
 }
 
@@ -1774,7 +2609,11 @@ function drawHero() {
   const height = SPRITE_H * view.scale;
   drawShadow(point.x, point.y - 2, width * 0.36);
   const { frame, row } = heroFrame();
+  ctx.save();
+  if (hero.invuln > 0 && animationsOn() && Math.floor(time * 16) % 2 === 0) ctx.globalAlpha = 0.45;
   drawSprite(imageFor('/assets/characters/hero-sheet.png'), frame, row, point.x, point.y, width, height);
+  ctx.restore();
+  drawSlash();
 }
 
 function drawNpc(npc) {
@@ -1996,6 +2835,310 @@ function drawInteractionRing() {
   ctx.restore();
 }
 
+function drawDungeonVault() {
+  if (!layout?.chest) return;
+  const scale = view.scale;
+  const origin = toScreen(530, 138);
+  const width = 220 * scale;
+  const height = 196 * scale;
+  const radius = width / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(origin.x, origin.y + height);
+  ctx.lineTo(origin.x, origin.y + radius);
+  ctx.arc(origin.x + width / 2, origin.y + radius, radius, Math.PI, 0);
+  ctx.lineTo(origin.x + width, origin.y + height);
+  ctx.closePath();
+  const recess = ctx.createLinearGradient(0, origin.y, 0, origin.y + height);
+  recess.addColorStop(0, 'rgba(8, 6, 13, 0.82)');
+  recess.addColorStop(1, 'rgba(19, 14, 28, 0.62)');
+  ctx.fillStyle = recess;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 200, 87, 0.22)';
+  ctx.lineWidth = 2 * scale;
+  ctx.stroke();
+
+  /* Stone altar under the chest so the relic reads as raised, not floating. */
+  const altar = toScreen(590, 288);
+  ctx.fillStyle = '#2c2438';
+  ctx.fillRect(altar.x, altar.y - 70 * scale, 100 * scale, 70 * scale);
+  ctx.fillStyle = '#3b3149';
+  ctx.fillRect(altar.x + 5 * scale, altar.y - 66 * scale, 90 * scale, 8 * scale);
+  ctx.fillStyle = 'rgba(255, 200, 87, 0.16)';
+  ctx.fillRect(altar.x + 16 * scale, altar.y - 44 * scale, 68 * scale, 5 * scale);
+  ctx.fillStyle = 'rgba(10, 8, 16, 0.45)';
+  ctx.fillRect(altar.x, altar.y - 6 * scale, 100 * scale, 6 * scale);
+
+  /* Rune marks carved into the vault arch. */
+  ctx.strokeStyle = 'rgba(255, 200, 87, 0.42)';
+  ctx.lineWidth = 1.5 * scale;
+  for (const [rx, ry] of [[568, 206], [712, 206]]) {
+    ctx.beginPath();
+    ctx.arc(rx * scale - renderCam.x, ry * scale - renderCam.y, 5 * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rx * scale - renderCam.x, ry * scale - renderCam.y - 10 * scale);
+    ctx.lineTo(rx * scale - renderCam.x + 5 * scale, ry * scale - renderCam.y);
+    ctx.lineTo(rx * scale - renderCam.x, ry * scale - renderCam.y + 10 * scale);
+    ctx.lineTo(rx * scale - renderCam.x - 5 * scale, ry * scale - renderCam.y);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDungeonWalls() {
+  if (scene.mode !== 'dungeon' || !layout) return;
+  ctx.save();
+  for (const wall of layout.solids) {
+    const point = toScreen(wall.x, wall.y);
+    const width = wall.w * view.scale;
+    const height = wall.h * view.scale;
+    if (point.x + width < -60 || point.x > view.w + 60) continue;
+    ctx.fillStyle = 'rgba(24, 19, 34, 0.94)';
+    ctx.fillRect(point.x, point.y, width, height);
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.07)';
+    ctx.fillRect(point.x, point.y, width, Math.min(7, height));
+    ctx.strokeStyle = 'rgba(10, 8, 16, 0.55)';
+    ctx.lineWidth = 1;
+    for (let y = point.y + 24; y < point.y + height; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(point.x, y);
+      ctx.lineTo(point.x + width, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(79, 122, 84, 0.28)';
+    for (let x = point.x + 12; x < point.x + width; x += 46) {
+      ctx.beginPath();
+      ctx.ellipse(x, point.y + height - 2, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawDungeonEntrance() {
+  if (!layout?.dungeonEntrance || scene.mode !== 'overworld') return;
+  const entrance = layout.dungeonEntrance;
+  const point = toScreen(entrance.x, entrance.y);
+  const img = imageFor(DUNGEON_ENTRANCE);
+  const cleared = Boolean(getDungeonRecord(currentWorld.id).clearedAt);
+  const pulse = animationsOn() ? 0.5 + Math.sin(time * 2.4) * 0.5 : 0.6;
+  ctx.save();
+  const glow = ctx.createRadialGradient(point.x, point.y - 26 * view.scale, 4, point.x, point.y - 26 * view.scale, 86 * view.scale);
+  glow.addColorStop(0, cleared ? 'rgba(143, 211, 255, 0.26)' : `rgba(255, 200, 87, ${0.2 + pulse * 0.16})`);
+  glow.addColorStop(1, 'rgba(255, 200, 87, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y - 26 * view.scale, 86 * view.scale, 0, Math.PI * 2);
+  ctx.fill();
+  if (img) {
+    const width = img.naturalWidth * 1.05 * view.scale;
+    const height = img.naturalHeight * 1.05 * view.scale;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(point.x - width / 2), Math.round(point.y - height), Math.round(width), Math.round(height));
+  } else {
+    drawShadow(point.x, point.y - 2, 28 * view.scale);
+    ctx.fillStyle = '#241d31';
+    ctx.fillRect(point.x - 28 * view.scale, point.y - 54 * view.scale, 56 * view.scale, 54 * view.scale);
+  }
+  ctx.restore();
+  drawNameplate(cleared ? 'Dungeon · cleared' : 'Dungeon entrance', point.x, point.y - 106 * view.scale);
+  if (!cleared) {
+    const bob = animationsOn() ? Math.sin(time * 3) * 2.5 : 0;
+    ctx.save();
+    ctx.fillStyle = '#ffc857';
+    ctx.strokeStyle = '#2a2036';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y - 96 * view.scale + bob, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#3a2708';
+    ctx.font = '700 13px "Pixelify Sans", "Nunito", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', point.x, point.y - 95 * view.scale + bob);
+    ctx.restore();
+  }
+}
+
+function drawMonster(monster) {
+  if (!monster || (monster.defeated && monster.deathTimer <= 0)) return;
+  const point = toScreen(monster.x, monster.y);
+  const width = SPRITE_W * 0.84 * view.scale;
+  const height = SPRITE_H * 0.9 * view.scale;
+  const fade = monster.defeated ? clamp(monster.deathTimer / 0.7, 0, 1) : 1;
+  const bob = !monster.defeated && animationsOn() ? Math.sin(monster.phase) * 2 : 0;
+  const row = monster.facing === 'left' ? 1 : monster.facing === 'right' ? 2 : monster.facing === 'up' ? 3 : 0;
+  const frame = monster.defeated
+    ? 1
+    : monster.state === 'chase'
+      ? 2 + (Math.floor(monster.phase) % 4)
+      : Math.floor(monster.phase * 0.6) % 2;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  drawShadow(point.x, point.y - 2, width * 0.34);
+  if (monster.hitFlash > 0) ctx.filter = 'brightness(2.1) saturate(.35)';
+  drawSprite(imageFor(`/assets/characters/monster-${monster.type}.png`), frame, row, point.x, point.y + bob, width, height);
+  ctx.filter = 'none';
+  ctx.restore();
+
+  if (!monster.defeated && (monster.hp < monster.maxHp || monster.state === 'chase')) {
+    const barWidth = 32 * view.scale;
+    const barHeight = 5 * view.scale;
+    const bx = point.x - barWidth / 2;
+    const by = point.y - height - 13 * view.scale;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 14, 28, 0.86)';
+    roundRect(bx, by, barWidth, barHeight, 2 * view.scale);
+    ctx.fill();
+    ctx.fillStyle = '#e8614c';
+    roundRect(bx + view.scale, by + view.scale, Math.max(1, (barWidth - 2 * view.scale) * (monster.hp / monster.maxHp)), barHeight - 2 * view.scale, 1 * view.scale);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawGate() {
+  if (!layout?.gate) return;
+  const gate = layout.gate;
+  const point = toScreen(gate.x, gate.y);
+  const scale = view.scale;
+  const open = scene.gateOpen;
+  const pulse = animationsOn() ? 0.5 + Math.sin(time * 2.2) * 0.5 : 0.6;
+  const left = point.x - (gate.w / 2) * scale;
+  const top = point.y - 74 * scale;
+
+  ctx.save();
+  if (!open) {
+    const glow = ctx.createRadialGradient(point.x, point.y - 30 * scale, 4, point.x, point.y - 30 * scale, 76 * scale);
+    glow.addColorStop(0, `rgba(255, 200, 87, ${0.28 + pulse * 0.22})`);
+    glow.addColorStop(1, 'rgba(255, 200, 87, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y - 30 * scale, 76 * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = open ? '#3f5a4c' : '#3a3148';
+  ctx.strokeStyle = '#1c1626';
+  ctx.lineWidth = 2;
+  ctx.fillRect(left, top, 16 * scale, 80 * scale);
+  ctx.strokeRect(left, top, 16 * scale, 80 * scale);
+  ctx.fillRect(left + (gate.w - 16) * scale, top, 16 * scale, 80 * scale);
+  ctx.strokeRect(left + (gate.w - 16) * scale, top, 16 * scale, 80 * scale);
+  ctx.fillRect(left, top, gate.w * scale, 14 * scale);
+  ctx.strokeRect(left, top, gate.w * scale, 14 * scale);
+
+  if (!open) {
+    const barrier = ctx.createLinearGradient(left, top, left + gate.w * scale, top);
+    barrier.addColorStop(0, 'rgba(255, 200, 87, 0.12)');
+    barrier.addColorStop(0.5, `rgba(255, 224, 161, ${0.28 + pulse * 0.18})`);
+    barrier.addColorStop(1, 'rgba(255, 200, 87, 0.12)');
+    ctx.fillStyle = barrier;
+    ctx.fillRect(left + 18 * scale, top + 16 * scale, (gate.w - 36) * scale, 62 * scale);
+
+    ctx.strokeStyle = `rgba(255, 224, 161, ${0.6 + pulse * 0.35})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y - 20 * scale, 16 * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(point.x, point.y - 34 * scale);
+    ctx.lineTo(point.x + 8 * scale, point.y - 20 * scale);
+    ctx.lineTo(point.x, point.y - 6 * scale);
+    ctx.lineTo(point.x - 8 * scale, point.y - 20 * scale);
+    ctx.closePath();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(127, 224, 212, 0.22)';
+    ctx.fillRect(left + 18 * scale, top + 16 * scale, (gate.w - 36) * scale, 62 * scale);
+  }
+  ctx.restore();
+}
+
+function drawChest() {
+  if (!layout?.chest) return;
+  const chest = layout.chest;
+  const point = toScreen(chest.x, chest.y);
+  const opened = scene.chestOpened;
+  const img = imageFor(opened ? '/assets/objects/chest-open.png' : '/assets/objects/chest.png');
+  const pulse = animationsOn() ? 0.5 + Math.sin(time * 3.2) * 0.5 : 0.6;
+  ctx.save();
+  if (!opened && scene.gateOpen) {
+    const glow = ctx.createRadialGradient(point.x, point.y - 14 * view.scale, 2, point.x, point.y - 14 * view.scale, 44 * view.scale);
+    glow.addColorStop(0, `rgba(255, 200, 87, ${0.24 + pulse * 0.2})`);
+    glow.addColorStop(1, 'rgba(255, 200, 87, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y - 14 * view.scale, 44 * view.scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (img) {
+    const width = img.naturalWidth * 0.8 * view.scale;
+    const height = img.naturalHeight * 0.8 * view.scale;
+    ctx.globalAlpha = opened ? 0.78 : 1;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(point.x - width / 2), Math.round(point.y - height), Math.round(width), Math.round(height));
+  } else {
+    ctx.fillStyle = '#8a6242';
+    ctx.fillRect(point.x - 20 * view.scale, point.y - 28 * view.scale, 40 * view.scale, 28 * view.scale);
+  }
+  ctx.restore();
+}
+
+function drawDungeonExit() {
+  if (!layout?.exit) return;
+  const exit = layout.exit;
+  const point = toScreen(exit.x, exit.y);
+  const img = imageFor('/assets/objects/portal-teal.png');
+  ctx.save();
+  const glow = ctx.createRadialGradient(point.x, point.y - 22 * view.scale, 2, point.x, point.y - 22 * view.scale, 54 * view.scale);
+  glow.addColorStop(0, 'rgba(127, 224, 212, 0.34)');
+  glow.addColorStop(1, 'rgba(127, 224, 212, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y - 22 * view.scale, 54 * view.scale, 0, Math.PI * 2);
+  ctx.fill();
+  if (img) {
+    const width = img.naturalWidth * 0.55 * view.scale;
+    const height = img.naturalHeight * 0.55 * view.scale;
+    ctx.globalAlpha = 0.8;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(point.x - width / 2), Math.round(point.y - height), Math.round(width), Math.round(height));
+  }
+  ctx.restore();
+  drawNameplate('Exit', point.x, point.y - 100 * view.scale);
+}
+
+function drawDungeonLabels() {
+  if (scene.mode !== 'dungeon' || !layout?.gate) return;
+  const point = toScreen(layout.gate.x, layout.gate.y - 90 * view.scale);
+  drawNameplate(scene.gateOpen ? 'Rune gate · open' : 'Rune gate · sealed', point.x, point.y);
+}
+
+function drawSlash() {
+  if (!hero || hero.attackTime <= 0) return;
+  const point = toScreen(hero.x, hero.y - 22 * view.scale);
+  const progress = 1 - hero.attackTime / ATTACK_ACTIVE;
+  const base = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 }[hero.facing] || 0;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 0.9 * (1 - progress));
+  ctx.strokeStyle = '#fff6e0';
+  ctx.lineWidth = 4 * view.scale;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, 34 * view.scale, base - 0.85 + progress * 0.5, base + 0.85 + progress * 0.5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 200, 87, .8)';
+  ctx.lineWidth = 2 * view.scale;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, 40 * view.scale, base - 0.7 + progress * 0.5, base + 0.7 + progress * 0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function draw() {
   if (!ctx) return;
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -2013,10 +3156,32 @@ function draw() {
 
   if (layout && hero) {
     const drawables = [];
+
+    if (scene.mode === 'dungeon') {
+      drawDungeonWalls();
+      drawDungeonVault();
+      monsters.forEach((monster) => {
+        if (!monster.defeated || monster.deathTimer > 0) drawables.push({ y: monster.y, draw: () => drawMonster(monster) });
+      });
+      if (layout.gate) drawables.push({ y: layout.gate.y, draw: drawGate });
+      if (layout.chest) drawables.push({ y: layout.chest.y, draw: drawChest });
+      if (layout.exit) drawables.push({ y: layout.exit.y, draw: drawDungeonExit });
+      drawables.push({ y: hero.y, draw: drawHero });
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach((drawable) => drawable.draw());
+      drawDungeonLabels();
+      drawInteractionRing();
+      return;
+    }
+
     layout.props.forEach((prop) => drawables.push({ y: prop.y, draw: () => drawProp(prop) }));
     layout.shards.forEach((shard) => drawables.push({ y: shard.y, draw: () => drawShard(shard) }));
     layout.npcs.forEach((npc) => drawables.push({ y: npc.y, draw: () => drawNpc(npc) }));
-    drawables.push({ y: layout.boss.y, draw: drawPortal });
+    monsters.forEach((monster) => {
+      if (!monster.defeated || monster.deathTimer > 0) drawables.push({ y: monster.y, draw: () => drawMonster(monster) });
+    });
+    if (layout.dungeonEntrance) drawables.push({ y: layout.dungeonEntrance.y, draw: drawDungeonEntrance });
+    if (layout.boss) drawables.push({ y: layout.boss.y, draw: drawPortal });
     drawables.push({ y: hero.y, draw: drawHero });
     drawables.sort((a, b) => a.y - b.y);
     drawables.forEach((drawable) => drawable.draw());
@@ -2029,6 +3194,7 @@ function draw() {
 /* ---------------------------------------------------------------- saving */
 function saveNow(force = false) {
   if (!currentWorld || !hero) return;
+  if (scene.mode === 'dungeon') return; // Dungeon coordinates must never overwrite the overworld save.
   const moved = Math.hypot(hero.x - lastSaved.x, hero.y - lastSaved.y);
   if (!force && moved < 4) return;
   setPosition(currentWorld.id, { x: Math.round(hero.x), y: Math.round(hero.y), facing: hero.facing });
@@ -2061,6 +3227,10 @@ function interact() {
   }
   if (target.kind === 'npc') talkTo(target.npc);
   else if (target.kind === 'boss') openBossDialogue();
+  else if (target.kind === 'dungeon-entrance') openDungeonPrompt(target.dungeon);
+  else if (target.kind === 'rune-gate') openRuneGate();
+  else if (target.kind === 'dungeon-chest') openDungeonChest();
+  else if (target.kind === 'dungeon-exit') openDungeonExit();
 }
 
 /* ---------------------------------------------------------------- loop */
@@ -2097,6 +3267,58 @@ function resolveInitialWorld() {
   if (stored) return stored;
   const currentId = getCurrentWorldId();
   return WORLDS.find((world) => world.id === currentId) || WORLDS[0];
+}
+
+/* ---------------------------------------------------------------- test hooks */
+function renderGameToText() {
+  if (!currentWorld || !hero) return 'adventure: loading';
+  const lines = [
+    `mode: ${scene.mode}`,
+    `world: ${currentWorld.name}`,
+    `hero: x=${Math.round(hero.x)} y=${Math.round(hero.y)} hp=${hero.hp}/${hero.maxHp} facing=${hero.facing}`,
+    `monsters: ${monsters.filter((monster) => !monster.defeated).map((monster) => `${monster.id}@${Math.round(monster.x)},${Math.round(monster.y)} hp=${monster.hp}`).join(' | ') || 'none'}`,
+    `nearest: ${nearest ? `${nearest.kind} — ${nearest.label}` : 'none'}`,
+    `prompt: ${promptEl.hidden ? 'hidden' : promptLabel.textContent}`,
+  ];
+  if (scene.mode === 'dungeon' && scene.dungeon) {
+    lines.push(`dungeon: ${scene.dungeon.name} gate=${scene.gateOpen ? 'open' : 'sealed'} chest=${scene.chestOpened ? 'open' : 'sealed'} foes=${dungeonMonstersRemaining()}`);
+  }
+  lines.push(`tracker: ${trackerBody.textContent.replace(/\s+/g, ' ').trim()}`);
+  return lines.join('\n');
+}
+
+window.render_game_to_text = renderGameToText;
+window.advanceTime = (ms) => {
+  const total = Math.min(20000, Math.max(0, Number(ms) || 0)) / 1000;
+  let elapsed = 0;
+  while (elapsed < total) {
+    const step = Math.min(1 / 60, total - elapsed);
+    update(step);
+    elapsed += step;
+  }
+  draw();
+  return renderGameToText();
+};
+
+/* Query-string-only helpers for automated playtests. They are inert during
+   normal play and never replace the real challenge checks. */
+if (new URLSearchParams(window.location.search).has('qa')) {
+  window.__adventureDebug = {
+    hero: () => ({ x: hero?.x, y: hero?.y, hp: hero?.hp, mode: scene.mode }),
+    monsters: () => monsters.map((monster) => ({
+      id: monster.id, type: monster.type, x: monster.x, y: monster.y, hp: monster.hp, defeated: monster.defeated,
+    })),
+    teleport: (x, y) => {
+      if (!hero) return;
+      hero.x = Number(x) || hero.x;
+      hero.y = Number(y) || hero.y;
+      updateCamera(0, true);
+      updatePrompt();
+      draw();
+    },
+    attack: () => attack(),
+    interact: () => interact(),
+  };
 }
 
 async function start() {

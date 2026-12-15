@@ -4,11 +4,25 @@
    prose and puzzles written for JavaScript Adventure.
    ============================================================ */
 
+const RUNE_META = {
+  'rune-starter-village': { difficulty: 'beginner', topics: ['variables'] },
+  'rune-number-mountains': { difficulty: 'beginner', topics: ['numbers'] },
+  'rune-logic-forest': { difficulty: 'beginner', topics: ['conditions'] },
+  'rune-array-ocean': { difficulty: 'beginner', topics: ['arrays'] },
+  'rune-looping-desert': { difficulty: 'intermediate', topics: ['loops'] },
+  'rune-function-kingdom': { difficulty: 'intermediate', topics: ['functions'] },
+  'rune-event-city': { difficulty: 'intermediate', topics: ['functions', 'events'] },
+  'rune-dom-castle': { difficulty: 'beginner', topics: ['strings'] },
+  'rune-object-academy': { difficulty: 'intermediate', topics: ['objects'] },
+  'rune-final-realm': { difficulty: 'advanced', topics: ['errors', 'validation'] },
+};
+
 function rune(config) {
+  const meta = RUNE_META[config.id] || {};
   return {
     kind: 'challenge',
-    difficulty: 'beginner',
-    topics: ['variables'],
+    difficulty: meta.difficulty || 'beginner',
+    topics: meta.topics || ['variables'],
     xp: 25,
     coins: 12,
     ...config,
@@ -21,7 +35,7 @@ export const DUNGEONS = {
     name: 'The Bellroot Cellar',
     theme: 'cellar',
     art: '/assets/environments/dungeon-cellar.png',
-    entrance: { x: 150, y: 655 },
+    entrance: { x: 150, y: 610 },
     lore: 'Under the well, old bell ropes coil around the roots. Something small has been ringing the wrong notes down here, and the village would like its quiet back.',
     monsterType: 'slime',
     monsters: ['slime', 'bat', 'slime', 'bat'],
@@ -50,7 +64,7 @@ export const DUNGEONS = {
     name: 'The Ledger Cavern',
     theme: 'cavern',
     art: '/assets/environments/dungeon-cavern.png',
-    entrance: { x: 150, y: 655 },
+    entrance: { x: 185, y: 600 },
     lore: 'An old counting house fell into the mountain centuries ago. Its ledger stones still demand perfect arithmetic before they turn.',
     monsterType: 'wisp',
     monsters: ['wisp', 'bat', 'wisp', 'slime'],
@@ -79,7 +93,7 @@ export const DUNGEONS = {
     name: 'The Forked Burrow',
     theme: 'cavern',
     art: '/assets/environments/dungeon-cavern.png',
-    entrance: { x: 210, y: 665 },
+    entrance: { x: 165, y: 610 },
     lore: 'Two tunnels, one lantern, and a door that refuses to open for guesswork. The burrow only listens to a clear condition.',
     monsterType: 'slime',
     monsters: ['slime', 'wisp', 'slime', 'bat'],
@@ -108,7 +122,7 @@ export const DUNGEONS = {
     name: 'The Tidehold Grotto',
     theme: 'grotto',
     art: '/assets/environments/dungeon-grotto.png',
-    entrance: { x: 270, y: 675 },
+    entrance: { x: 110, y: 640 },
     lore: 'At low tide a cargo hold appears beneath the cliffs. Every crate is numbered by position, and the tide will not wait for a guess.',
     monsterType: 'crab',
     monsters: ['crab', 'slime', 'crab', 'bat'],
@@ -137,7 +151,7 @@ export const DUNGEONS = {
     name: 'The Sunken Archive',
     theme: 'tomb',
     art: '/assets/environments/dungeon-tomb.png',
-    entrance: { x: 250, y: 665 },
+    entrance: { x: 245, y: 610 },
     lore: 'A library swallowed by dunes still hums below the sand. Its archivists copied the same line four times — and the rune wants a loop instead.',
     monsterType: 'scarab',
     monsters: ['scarab', 'scarab', 'bat', 'wisp'],
@@ -166,7 +180,7 @@ export const DUNGEONS = {
     name: 'The Spell Foundry',
     theme: 'keep',
     art: '/assets/environments/dungeon-keep.png',
-    entrance: { x: 150, y: 665 },
+    entrance: { x: 185, y: 610 },
     lore: 'Beneath the castle, old spells are still bottled on a production line. The vault rune wants one reusable spell, not two copied ones.',
     monsterType: 'imp',
     monsters: ['imp', 'bat', 'imp', 'golem'],
@@ -195,7 +209,7 @@ export const DUNGEONS = {
     name: 'The Signal Undercroft',
     theme: 'cellar',
     art: '/assets/environments/dungeon-cellar.png',
-    entrance: { x: 150, y: 665 },
+    entrance: { x: 165, y: 610 },
     lore: 'The city’s first switchboard is buried under the square. Its brass bells still ring when a message is assembled properly.',
     monsterType: 'imp',
     monsters: ['imp', 'slime', 'imp', 'bat'],
@@ -224,7 +238,7 @@ export const DUNGEONS = {
     name: 'The Banner Vault',
     theme: 'keep',
     art: '/assets/environments/dungeon-keep.png',
-    entrance: { x: 150, y: 665 },
+    entrance: { x: 185, y: 610 },
     lore: 'The castle keeps its oldest banner rolled in a stone vault. The rune remembers the exact words the castle must speak again.',
     monsterType: 'bat',
     monsters: ['bat', 'golem', 'bat', 'imp'],
@@ -252,7 +266,7 @@ export const DUNGEONS = {
     name: 'The Property Athenaeum',
     theme: 'keep',
     art: '/assets/environments/dungeon-keep.png',
-    entrance: { x: 150, y: 660 },
+    entrance: { x: 185, y: 610 },
     lore: 'The academy’s oldest reading room catalogues ideas instead of books. Each relic is described by properties, and the vault wants a proper character sheet.',
     monsterType: 'wisp',
     monsters: ['wisp', 'golem', 'wisp', 'imp'],
@@ -281,7 +295,7 @@ export const DUNGEONS = {
     name: 'The Last Ledger',
     theme: 'tomb',
     art: '/assets/environments/dungeon-tomb.png',
-    entrance: { x: 150, y: 655 },
+    entrance: { x: 185, y: 605 },
     lore: 'Beyond the last gate is a ledger of every error ever thrown. It keeps one final page for a hero who can catch what goes wrong.',
     monsterType: 'golem',
     monsters: ['golem', 'golem', 'imp', 'wisp'],
@@ -317,6 +331,62 @@ export const MONSTER_TYPES = {
   golem: { name: 'Ledger Golem', hp: 4, xp: 22, coins: 8, speed: 42, aggro: 165, radius: 135 },
 };
 
+/* Roaming monster camps per world. The engine nudges any camp that lands on a
+   painted solid into open ground, so these are start points rather than exact
+   collision contracts. */
+export const ROAMERS = {
+  'starter-village': [
+    { type: 'slime', x: 225, y: 640 },
+    { type: 'bat', x: 1000, y: 558 },
+    { type: 'slime', x: 762, y: 616 },
+  ],
+  'number-mountains': [
+    { type: 'wisp', x: 300, y: 650 },
+    { type: 'bat', x: 882, y: 620 },
+    { type: 'slime', x: 1040, y: 528 },
+  ],
+  'logic-forest': [
+    { type: 'slime', x: 250, y: 640 },
+    { type: 'wisp', x: 980, y: 600 },
+    { type: 'bat', x: 620, y: 520 },
+  ],
+  'array-ocean': [
+    { type: 'crab', x: 240, y: 640 },
+    { type: 'slime', x: 950, y: 612 },
+    { type: 'crab', x: 700, y: 545 },
+  ],
+  'looping-desert': [
+    { type: 'scarab', x: 255, y: 642 },
+    { type: 'wisp', x: 980, y: 600 },
+    { type: 'scarab', x: 700, y: 548 },
+  ],
+  'function-kingdom': [
+    { type: 'imp', x: 220, y: 642 },
+    { type: 'bat', x: 982, y: 610 },
+    { type: 'imp', x: 700, y: 548 },
+  ],
+  'event-city': [
+    { type: 'imp', x: 245, y: 640 },
+    { type: 'slime', x: 960, y: 612 },
+    { type: 'imp', x: 700, y: 548 },
+  ],
+  'dom-castle': [
+    { type: 'bat', x: 225, y: 640 },
+    { type: 'golem', x: 980, y: 610 },
+    { type: 'bat', x: 700, y: 548 },
+  ],
+  'object-academy': [
+    { type: 'wisp', x: 245, y: 642 },
+    { type: 'golem', x: 960, y: 610 },
+    { type: 'wisp', x: 700, y: 550 },
+  ],
+  'final-realm': [
+    { type: 'golem', x: 230, y: 642 },
+    { type: 'imp', x: 980, y: 600 },
+    { type: 'wisp', x: 700, y: 548 },
+  ],
+};
+
 export function dungeonForWorld(worldId) {
   return DUNGEONS[worldId] || null;
 }
@@ -324,3 +394,34 @@ export function dungeonForWorld(worldId) {
 export function runeChallengeForWorld(worldId) {
   return DUNGEONS[worldId]?.rune || null;
 }
+
+export function roamersForWorld(worldId) {
+  return ROAMERS[worldId] || [];
+}
+
+/* Shared dungeon room. Walls are engine collision; the painted background is
+   atmosphere only. The gate sits in the opening at y=330. */
+export const DUNGEON_ROOM = {
+  bounds: { left: 92, right: 1188, top: 132, bottom: 690 },
+  start: { x: 640, y: 650 },
+  exit: { x: 1120, y: 646 },
+  gate: { x: 640, y: 356, w: 112, h: 74 },
+  chest: { x: 640, y: 218 },
+  monsterSpots: [
+    { x: 300, y: 602 },
+    { x: 980, y: 602 },
+    { x: 420, y: 470 },
+    { x: 860, y: 470 },
+  ],
+  walls: [
+    { x: 0, y: 0, w: 1280, h: 132 },
+    { x: 0, y: 0, w: 92, h: 720 },
+    { x: 1188, y: 0, w: 92, h: 720 },
+    { x: 92, y: 330, w: 470, h: 54 },
+    { x: 718, y: 330, w: 470, h: 54 },
+    { x: 210, y: 132, w: 70, h: 200 },
+    { x: 1000, y: 132, w: 70, h: 200 },
+    { x: 340, y: 520, w: 96, h: 54 },
+    { x: 844, y: 520, w: 96, h: 54 },
+  ],
+};
